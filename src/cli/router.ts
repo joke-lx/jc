@@ -5,6 +5,9 @@ import { happyGroup } from '../groups/happy/index.js'
 import { wGroup } from '../groups/w/index.js'
 import { mgrGroup } from '../groups/mgr/index.js'
 import { getItem } from '../shared/registry/store.js'
+import { dispatch } from '../core/dispatch.js'
+import type { TOMLCommand } from '../core/types.js'
+import { defaultCtx } from './ctx.js'
 import {
   getStyledCliName,
   printGroupHelp,
@@ -115,6 +118,8 @@ async function dispatch(argv: readonly string[]): Promise<void> {
   }
 
   // Find command in group or categories
+  // 两种来源：class instance（L2，有 handler）与 TOML record（L1，有 hook）。
+  // 通过 'hook' in cmd 判别（TOMLCommand 有 hook 字段，Command class 没有）。
   const allCmds = group.categories
     ? group.categories.flatMap(c => c.commands).concat(group.commands)
     : group.commands
@@ -125,12 +130,21 @@ async function dispatch(argv: readonly string[]): Promise<void> {
       printCommandHelp(cmd, parsed.group)
       return
     }
-    // Check platform support
-    if (cmd.platform === 'win32' && process.platform !== 'win32') {
+    // Check platform support：class 用标量 'win32'，TOML 用数组 ['win32']。
+    const isWinOnly = 'platform' in cmd && (
+      cmd.platform === 'win32' || (Array.isArray(cmd.platform) && !cmd.platform.includes(process.platform))
+    )
+    if (isWinOnly && process.platform !== 'win32') {
       console.error('错误: 此命令仅支持 Windows')
       process.exit(3)
     }
-    await cmd.handler(parsed.args)
+    if ('hook' in cmd) {
+      // TOML record：走 dispatch（Capability 执行），不进 handler。
+      await dispatch(cmd as TOMLCommand, parsed.args, defaultCtx)
+    } else {
+      // class instance：原有 handler 路径。
+      await cmd.handler(parsed.args)
+    }
     return
   }
 

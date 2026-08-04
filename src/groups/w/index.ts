@@ -1,3 +1,6 @@
+// src/groups/w/index.ts
+// w 组。阶段 3：pwr/task/tools/wsl 4 个 category 共 26 条是 L1（metadata 在 builtin.toml），
+// 其余 category（proc/sys/net/file/svc/reg/user）保留 class（L2，阶段 4 提炼）。
 import { commandDef as portCmd } from './proc/port.js'
 import { commandDef as portkillCmd } from './proc/portkill.js'
 import { commandDef as killCmd } from './proc/kill.js'
@@ -55,47 +58,22 @@ import { commandDef as svcstartCmd } from './svc/svcstart.js'
 import { commandDef as svcstopCmd } from './svc/svcstop.js'
 import { commandDef as svcrestartCmd } from './svc/svcrestart.js'
 import { commandDef as svcdelayedCmd } from './svc/svcdelayed.js'
-// pwr category
-import { commandDef as offCmd } from './pwr/off.js'
-import { commandDef as rebootCmd } from './pwr/reboot.js'
-import { commandDef as logoutCmd } from './pwr/logout.js'
-import { commandDef as lockCmd } from './pwr/lock.js'
-import { commandDef as sleepCmd } from './pwr/sleep.js'
-import { commandDef as cancelCmd } from './pwr/cancel.js'
 // reg category
 import { commandDef as regCmd } from './reg/reg.js'
 import { commandDef as regsetCmd } from './reg/regset.js'
 import { commandDef as regdelCmd } from './reg/regdel.js'
 import { commandDef as regfindCmd } from './reg/regfind.js'
-// task category
-import { commandDef as taskCmd } from './task/task.js'
-import { commandDef as taskrunCmd } from './task/taskrun.js'
-import { commandDef as taskstopCmd } from './task/taskstop.js'
-// tools category
-import { commandDef as taskmgrCmd } from './tools/taskmgr.js'
-import { commandDef as resmonCmd } from './tools/resmon.js'
-import { commandDef as perfmonCmd } from './tools/perfmon.js'
-import { commandDef as eventvwrCmd } from './tools/eventvwr.js'
-import { commandDef as devmgmtCmd } from './tools/devmgmt.js'
-import { commandDef as diskmgmtCmd } from './tools/diskmgmt.js'
-import { commandDef as msconfigCmd } from './tools/msconfig.js'
-import { commandDef as regedCmd } from './tools/reged.js'
-import { commandDef as gpeditCmd } from './tools/gpedit.js'
-import { commandDef as controlCmd } from './tools/control.js'
-import { commandDef as servicesCmd } from './tools/services.js'
-import { commandDef as hereCmd } from './tools/here.js'
-import { commandDef as wtCmd } from './tools/wt.js'
-import { commandDef as codeCmd } from './tools/code.js'
 // user category
 import { commandDef as whoCmd } from './user/who.js'
 import { commandDef as usersCmd } from './user/users.js'
 import { commandDef as adminCmd } from './user/admin.js'
 import { commandDef as runasCmd } from './user/runas.js'
-// wsl category
-import { commandDef as wslCmd } from './wsl/wsl.js'
-import { commandDef as wslkillCmd } from './wsl/wslkill.js'
-import { commandDef as dockerCmd } from './wsl/docker.js'
 import type { Group, Category } from '../../cli/types.js'
+import { loadBuiltinCommands } from '../../core/toml.js'
+
+// L1（pwr/task/tools/wsl）从 builtin.toml 按 group='w' + category 加载。
+const wTomlCmds = loadBuiltinCommands().filter(c => c.group === 'w')
+const byCategory = (cat: string) => wTomlCmds.filter(c => c.category === cat)
 
 const procCategory: Category = {
   name: 'proc',
@@ -127,10 +105,11 @@ const svcCategory: Category = {
   commands: [svcCmd, svcstartCmd, svcstopCmd, svcrestartCmd, svcdelayedCmd],
 }
 
+// L1：电源 (6) 全在 builtin.toml。
 const pwrCategory: Category = {
   name: 'pwr',
   description: '电源 (6)',
-  commands: [offCmd, rebootCmd, logoutCmd, lockCmd, sleepCmd, cancelCmd],
+  commands: byCategory('pwr'),
 }
 
 const regCategory: Category = {
@@ -139,16 +118,18 @@ const regCategory: Category = {
   commands: [regCmd, regsetCmd, regdelCmd, regfindCmd],
 }
 
+// L1：计划任务 (3) 全在 builtin.toml。
 const taskCategory: Category = {
   name: 'task',
   description: '计划任务 (3)',
-  commands: [taskCmd, taskrunCmd, taskstopCmd],
+  commands: byCategory('task'),
 }
 
+// L1：系统工具 (14) 全在 builtin.toml。
 const toolsCategory: Category = {
   name: 'tools',
   description: '系统工具 (14)',
-  commands: [taskmgrCmd, resmonCmd, perfmonCmd, eventvwrCmd, devmgmtCmd, diskmgmtCmd, msconfigCmd, regedCmd, gpeditCmd, controlCmd, servicesCmd, hereCmd, wtCmd, codeCmd],
+  commands: byCategory('tools'),
 }
 
 const userCategory: Category = {
@@ -157,10 +138,11 @@ const userCategory: Category = {
   commands: [whoCmd, usersCmd, adminCmd, runasCmd],
 }
 
+// L1：WSL/Docker (3) 全在 builtin.toml。
 const wslCategory: Category = {
   name: 'wsl',
   description: 'WSL/Docker (3)',
-  commands: [wslCmd, wslkillCmd, dockerCmd],
+  commands: byCategory('wsl'),
 }
 
 export const wGroup: Group = {

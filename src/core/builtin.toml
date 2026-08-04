@@ -1,5 +1,5 @@
 # src/core/builtin.toml
-# 声明式命令注册表（阶段 3 迁移 metadata 后填充）。
+# 声明式命令注册表。
 #
 # schema 见 docs/specs/2026-08-04-jc-toml-design.md：
 #   [[command]]
@@ -13,14 +13,338 @@
 #   danger = "destructive"
 #   platform = ["win32"]
 #
-#   [[command]]
-#   name = "run"
-#   group = "claude"
-#   description = "启动 Claude Code"
-#   examples = ["{cli} c run"]
-#   hook = "spawn"
-#   with = { bin = "claude", args = ["{{@rest}}"] }
-#   danger = "safe"
-#
-# 阶段 2 为空占位：内核（capabilities / dispatch / toml）先建好并测试，
-# 阶段 3-4 把 111 条现有命令的 metadata 迁进来。
+# 两条约定：
+# 1. 展示文本（examples / helpText / description 提到命令名时）用 {cli} 占位符，
+#    渲染时由 output.ts 的 cliText() 替换成当前 CLI 名（默认 jc，cname 后可变）。
+# 2. hook 是能力名（spawn / open / proc.kill 等），与命令位置解耦。with 形态由 hook 决定。
+
+# ===== claude（4 条，全 spawn）=====
+[[command]]
+name = "run"
+group = "claude"
+description = "启动 Claude Code"
+examples = ["{cli} claude"]
+hook = "spawn"
+with = { bin = "claude", args = ["{{@rest}}"] }
+
+[[command]]
+name = "b"
+group = "claude"
+description = "跳过权限模式"
+examples = ["{cli} claude b"]
+hook = "spawn"
+with = { bin = "claude", args = ["--permission-mode", "bypassPermissions"] }
+
+[[command]]
+name = "r"
+group = "claude"
+description = "恢复上次会话"
+examples = ["{cli} claude r"]
+hook = "spawn"
+with = { bin = "claude", args = ["-r", "--dangerously-skip-permissions"] }
+
+[[command]]
+name = "e"
+group = "claude"
+description = "Ultracode 模式"
+examples = ["{cli} claude e"]
+hook = "spawn"
+with = { bin = "claude", args = ["--dangerously-skip-permissions", "/effort ultracode"] }
+
+# ===== happy（6 条 L1，全 spawn；stop 留 L2 class）=====
+[[command]]
+name = "run"
+group = "happy"
+description = "启动 Happy"
+examples = ["{cli} happy run"]
+hook = "spawn"
+with = { bin = "happy", args = ["{{@rest}}"] }
+
+[[command]]
+name = "claude"
+group = "happy"
+description = "启动 Happy + Claude"
+examples = ["{cli} happy claude"]
+hook = "spawn"
+with = { bin = "happy", args = ["claude"] }
+
+[[command]]
+name = "codex"
+group = "happy"
+description = "启动 Happy + Codex"
+examples = ["{cli} happy codex"]
+hook = "spawn"
+with = { bin = "happy", args = ["codex"] }
+
+[[command]]
+name = "resume"
+group = "happy"
+description = "恢复 Happy 会话"
+examples = ["{cli} happy resume"]
+hook = "spawn"
+with = { bin = "happy", args = ["resume", "{{@rest}}"] }
+
+[[command]]
+name = "daemon"
+group = "happy"
+description = "启动 Happy 守护进程"
+examples = ["{cli} happy daemon"]
+hook = "spawn"
+with = { bin = "happy", args = ["daemon"] }
+
+[[command]]
+name = "doctor"
+group = "happy"
+description = "Happy 诊断检查"
+examples = ["{cli} happy doctor"]
+hook = "spawn"
+with = { bin = "happy", args = ["doctor"] }
+
+# ===== w tools（14 条，全 open）=====
+[[command]]
+name = "taskmgr"
+group = "w"
+category = "tools"
+description = "任务管理器"
+examples = ["{cli} w taskmgr"]
+hook = "open"
+with = { target = "taskmgr" }
+
+[[command]]
+name = "resmon"
+group = "w"
+category = "tools"
+description = "资源监视器"
+examples = ["{cli} w resmon"]
+hook = "open"
+with = { target = "resmon" }
+
+[[command]]
+name = "perfmon"
+group = "w"
+category = "tools"
+description = "性能监视器"
+examples = ["{cli} w perfmon"]
+hook = "open"
+with = { target = "perfmon /report" }
+
+[[command]]
+name = "eventvwr"
+group = "w"
+category = "tools"
+description = "事件查看器"
+examples = ["{cli} w eventvwr"]
+hook = "open"
+with = { target = "eventvwr.msc" }
+
+[[command]]
+name = "devmgmt"
+group = "w"
+category = "tools"
+description = "设备管理器"
+examples = ["{cli} w devmgmt"]
+hook = "open"
+with = { target = "devmgmt.msc" }
+
+[[command]]
+name = "diskmgmt"
+group = "w"
+category = "tools"
+description = "磁盘管理"
+examples = ["{cli} w diskmgmt"]
+hook = "open"
+with = { target = "diskmgmt.msc" }
+
+[[command]]
+name = "msconfig"
+group = "w"
+category = "tools"
+description = "系统配置"
+examples = ["{cli} w msconfig"]
+hook = "open"
+with = { target = "msconfig" }
+
+[[command]]
+name = "reged"
+group = "w"
+category = "tools"
+description = "注册表编辑器"
+examples = ["{cli} w reged"]
+hook = "open"
+with = { target = "regedit" }
+
+[[command]]
+name = "gpedit"
+group = "w"
+category = "tools"
+description = "组策略编辑器"
+examples = ["{cli} w gpedit"]
+hook = "open"
+with = { target = "gpedit.msc" }
+
+[[command]]
+name = "control"
+group = "w"
+category = "tools"
+description = "控制面板"
+examples = ["{cli} w control"]
+hook = "open"
+with = { target = "control" }
+
+[[command]]
+name = "services"
+group = "w"
+category = "tools"
+description = "服务管理器"
+examples = ["{cli} w services"]
+hook = "open"
+with = { target = "services.msc" }
+
+[[command]]
+name = "here"
+group = "w"
+category = "tools"
+description = "打开当前目录"
+examples = ["{cli} w here"]
+hook = "open"
+with = { target = "." }
+
+[[command]]
+name = "wt"
+group = "w"
+category = "tools"
+description = "打开 Windows Terminal"
+examples = ["{cli} w wt"]
+hook = "open"
+with = { target = "wt" }
+
+[[command]]
+name = "code"
+group = "w"
+category = "tools"
+description = "打开 VS Code (当前目录)"
+examples = ["{cli} w code"]
+hook = "open"
+with = { target = "code ." }
+
+# ===== w pwr（6 条，全 spawn；win/posix 命令不同 → args_by_platform）=====
+[[command]]
+name = "off"
+group = "w"
+category = "pwr"
+description = "关机 (5s 缓冲)"
+examples = ["{cli} w off"]
+hook = "spawn"
+with = { bin = "shutdown", args_by_platform = { win = ["/s", "/t", "5"], posix = ["-h", "now"] } }
+danger = "destructive"
+
+[[command]]
+name = "reboot"
+group = "w"
+category = "pwr"
+description = "重启 (5s 缓冲)"
+examples = ["{cli} w reboot"]
+hook = "spawn"
+with = { bin = "shutdown", args_by_platform = { win = ["/r", "/t", "5"], posix = ["-r", "now"] } }
+danger = "destructive"
+
+[[command]]
+name = "logout"
+group = "w"
+category = "pwr"
+description = "注销当前用户"
+examples = ["{cli} w logout"]
+hook = "spawn"
+with = { bin = "shutdown", args_by_platform = { win = ["/l"], posix = ["pkill", "-KILL", "-u", "$USER"] } }
+danger = "destructive"
+
+[[command]]
+name = "lock"
+group = "w"
+category = "pwr"
+description = "锁定屏幕"
+examples = ["{cli} w lock"]
+hook = "spawn"
+with = { bin = "rundll32.exe", args_by_platform = { win = ["user32.dll,LockWorkStation"], posix = ["loginctl", "lock-session"] } }
+
+[[command]]
+name = "sleep"
+group = "w"
+category = "pwr"
+description = "休眠"
+examples = ["{cli} w sleep"]
+hook = "spawn"
+with = { bin = "shutdown", args_by_platform = { win = ["/h"], posix = ["systemctl", "suspend"] } }
+
+[[command]]
+name = "cancel"
+group = "w"
+category = "pwr"
+description = "取消关机/重启"
+examples = ["{cli} w cancel"]
+hook = "spawn"
+with = { bin = "shutdown", args_by_platform = { win = ["/a"], posix = ["-c"] } }
+
+# ===== w task（3 条，全 spawn，仅 Windows）=====
+[[command]]
+name = "task"
+group = "w"
+category = "task"
+description = "列出计划任务"
+examples = ["{cli} w task"]
+hook = "spawn"
+with = { bin = "schtasks", args = ["/query", "/fo", "TABLE", "/nh"] }
+platform = ["win32"]
+
+[[command]]
+name = "taskrun"
+group = "w"
+category = "task"
+description = "运行计划任务"
+examples = ["{cli} w taskrun"]
+hook = "spawn"
+with = { bin = "powershell", args = ["-NoProfile", "Start-ScheduledTask"] }
+platform = ["win32"]
+
+[[command]]
+name = "taskstop"
+group = "w"
+category = "task"
+description = "停止计划任务"
+examples = ["{cli} w taskstop"]
+hook = "spawn"
+with = { bin = "powershell", args = ["-NoProfile", "Stop-ScheduledTask"] }
+platform = ["win32"]
+
+# ===== w wsl（3 条，全 spawn，仅 Windows）=====
+[[command]]
+name = "wsl"
+group = "w"
+category = "wsl"
+description = "列出 WSL 发行版"
+examples = ["{cli} w wsl"]
+hook = "spawn"
+with = { bin = "wsl", args = ["--list", "--verbose"] }
+platform = ["win32"]
+
+[[command]]
+name = "wslkill"
+group = "w"
+category = "wsl"
+description = "关闭所有 WSL 实例"
+examples = ["{cli} w wslkill"]
+hook = "spawn"
+with = { bin = "wsl", args = ["--shutdown"] }
+platform = ["win32"]
+
+[[command]]
+name = "docker"
+group = "w"
+category = "wsl"
+description = "列出 Docker 容器"
+examples = ["{cli} w docker"]
+hook = "spawn"
+with = { bin = "docker", args = ["ps", "-a"] }
+platform = ["win32"]
+
+# ===== w user（0 条 L1；users 的 posix 分支含管道 → 留 L2；admin/runas/who 已 L2）=====

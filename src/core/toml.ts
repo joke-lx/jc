@@ -10,13 +10,12 @@ import { parse } from 'smol-toml'
 import { getCapability } from './capabilities.js'
 import type { TOMLCommand } from './types.js'
 
-// 用 tsup 的 .toml loader 把 builtin.toml 内容作为字符串 bundle 进 dist。
-// 消除了阶段 2 时"dist 目录里没有 .toml 文件"的坑（readFileSync 找不到）。
-// 关键：.toml 文件必须在 src/core/ 目录（与本文件同目录），import 路径是相对文件位置。
-// 注意：不需要 `with { type: 'text' }` attribute —— tsup 的 loader: { '.toml': 'text' }
-// 已声明 .toml 应作为字符串导入，加 attribute 反而会让 vitest 的 rollup 解析器报
-// "Unexpected character"（import attributes 是 ES2024，Vite 2.x 解析器不识别）。
-import builtinText from './builtin.toml'
+// 用 `?raw` 把 builtin.toml 内容作为字符串导入。
+// - tsup 构建：esbuild 原生支持 `?raw`（loader: { '.toml': 'text' } 已配）。
+// - vitest 测试：Vite 原生支持 `?raw` 后缀，直接返回文件内容字符串。
+// 这消除了"dist 里没有 .toml 文件"（readFileSync 找不到）和
+// "vitest 把 .toml 当资产返回 URL" 两个坑。
+import builtinText from './builtin.toml?raw'
 
 // 从 TOML 文档里提取 [[command]] 数组并校验。
 // smol-toml 把 `[[command]]` 解析成 doc.command（数组）。

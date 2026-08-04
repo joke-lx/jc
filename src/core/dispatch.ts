@@ -53,10 +53,20 @@ export function expandTemplate(template: string[] | undefined, bound: BoundArgs)
 }
 
 // 提取 with.args 模板（若 with 是带 args 数组的对象）。其它形态返回 undefined。
+// 支持 args_by_platform：win/posix 各一组模板，按当前 process.platform 选分支。
+// 优先级：args > args_by_platform[win|posix] > undefined。
 function extractTemplate(withVal: unknown): string[] | undefined {
   if (!withVal || typeof withVal !== 'object') return undefined
-  const args = (withVal as Record<string, unknown>).args
+  const o = withVal as Record<string, unknown>
+  const args = o.args
   if (Array.isArray(args) && args.every(x => typeof x === 'string')) return args as string[]
+
+  const abp = o.args_by_platform as Record<string, unknown> | undefined
+  if (abp && typeof abp === 'object') {
+    const isWin = process.platform === 'win32'
+    const branch = isWin ? abp.win : abp.posix
+    if (Array.isArray(branch) && branch.every(x => typeof x === 'string')) return branch as string[]
+  }
   return undefined
 }
 

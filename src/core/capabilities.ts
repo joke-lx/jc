@@ -27,7 +27,13 @@ export interface Capability<C = unknown> {
 
 // ---- 预置能力 ----
 
-interface SpawnCfg { bin: string; args?: string[] }
+interface SpawnCfg {
+  bin: string
+  args?: string[]
+  // 平台分支参数：win / posix 各一组模板。与 args 二选一；dispatch 按当前
+  // process.platform 选分支展开。用于 off/reboot 这类 win 和 posix 命令不同的场景。
+  args_by_platform?: { win?: string[]; posix?: string[] }
+}
 
 function assertObject(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -60,10 +66,25 @@ function assertStringArray(v: unknown, field: string): string[] | undefined {
 const spawnCap: Capability<SpawnCfg> = {
   parse(raw) {
     const o = assertObject(raw)
-    return {
+    const cfg: SpawnCfg = {
       bin: assertString(o.bin, 'bin'),
-      args: assertStringArray(o.args, 'args'),   // 校验模板形状；实际消费在 dispatch
+      args: assertStringArray(o.args, 'args'),
     }
+    // args_by_platform：{ win?: string[], posix?: string[] }。二选一与 args 互斥。
+    if (o.args_by_platform !== undefined) {
+      if (!o.args_by_platform || typeof o.args_by_platform !== 'object') {
+        throw new Error(`with.args_by_platform 必须是对象，得到: ${JSON.stringify(o.args_by_platform)}`)
+      }
+      const abp = o.args_by_platform as Record<string, unknown>
+      cfg.args_by_platform = {
+        win: assertStringArray(abp.win, 'args_by_platform.win'),
+        posix: assertStringArray(abp.posix, 'args_by_platform.posix'),
+      }
+      if (cfg.args && cfg.args_by_platform) {
+        throw new Error(`with.args 与 with.args_by_platform 互斥，只能设一个`)
+      }
+    }
+    return cfg
   },
   run(cfg, args, _ctx) {
     return new Promise<void>((resolve, reject) => {
