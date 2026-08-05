@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { execSync } from 'child_process'
 
 

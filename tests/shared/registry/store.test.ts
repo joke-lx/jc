@@ -54,14 +54,6 @@ describe('registry store', () => {
     expect(getItem('new')?.source).toBe('/x.exe')
   })
 
-  it('updateItemDesc mutates only desc', async () => {
-    const { addItem, updateItemDesc, getItem } = await import('../../../src/shared/registry/store.js')
-    addItem({ kind: 'npm', source: 'pkg', alias: 'a', desc: 'old', exec: 'x', createdAt: 't', sourceVerifiedAt: 't' })
-    updateItemDesc('a', 'new')
-    expect(getItem('a')?.desc).toBe('new')
-    expect(getItem('a')?.exec).toBe('x')
-  })
-
   it('writeRegistry is atomic (no .tmp left behind)', async () => {
     const { writeRegistry, getRegistryPath } = await import('../../../src/shared/registry/store.js')
     writeRegistry({ version: 1, items: [] })

@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { cliText } from '../../cli/output.js'
 import { error, success, warning } from '../../cli/output.js'
 import { buildManifest } from '../../shared/backup/manifest.js'

@@ -71,16 +71,6 @@ export function renameItem(oldAlias: string, newAlias: string): void {
   }))
 }
 
-// 更新 desc：与 renameItem 同形，仅替换 desc 字段。
-// 当前 mgr 命令里没有"更新 desc"命令（plan 5.7 也未列出），但 handler 抽象层允许
-// 后续加 update 命令时直接复用此 helper。
-export function updateItemDesc(alias: string, newDesc: string): void {
-  withFile(f => ({
-    version: 1,
-    items: f.items.map(i => (i.alias === alias ? { ...i, desc: newDesc } : i)),
-  }))
-}
-
 // 刷新 sourceVerifiedAt：check 命令成功后调。
 // ⚠️ 失败时**不**调此 helper（spec 5.3：failure 不更新 verified 字段）。
 export function updateItemVerifiedAt(alias: string, iso: string): void {

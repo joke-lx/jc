@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { error, success, warning, cliText } from '../../cli/output.js'
 import { existsSync } from 'fs'
 import {

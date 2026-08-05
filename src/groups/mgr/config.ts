@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { error, success, warning, cliText } from '../../cli/output.js'
 import { getRegistryPath, ensureRegistryDir } from '../../shared/registry/paths.js'
 import { isInteractive, prompt, NoTTYError } from '../../shared/registry/prompt.js'

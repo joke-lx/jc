@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { listItems } from '../../shared/registry/store.js'
 
 // src/groups/mgr/list.ts

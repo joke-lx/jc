@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { error } from '../../cli/output.js'
 import { isInteractive, prompt, promptChoice, NoTTYError } from '../../shared/registry/prompt.js'
 import { addItem, getItem, readRegistry, writeRegistry } from '../../shared/registry/store.js'

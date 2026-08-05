@@ -1,4 +1,3 @@
-import { Command } from '../../cli/Command.js'
 import { error } from '../../cli/output.js'
 import { cliText } from '../../cli/output.js'
 import { getHandler } from '../../shared/registry/handlers/index.js'

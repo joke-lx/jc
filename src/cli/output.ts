@@ -3,8 +3,7 @@ import type { Command, Category, Group } from './types.js'
 import { getCliNameInfo } from '../shared/config/store.js'
 import { CLI_TOKEN } from '../shared/meta.js'
 
-export const groupName = chalk.yellow
-export const subCmd = chalk.blue
+// groupName / subCmd are dead — exported but unused (删)
 export const error = chalk.red
 export const warning = chalk.yellow
 export const success = chalk.green

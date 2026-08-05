@@ -141,6 +141,5 @@ export async function promptChoice<T>(
   }
 }
 
-export function closePromptIO(): void {
-  _closePromptIO()
-}
+
+// closePromptIO 是 dead（外部未引用）— 删
