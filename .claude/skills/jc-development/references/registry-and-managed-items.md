@@ -51,7 +51,7 @@ mgr 涉及**两个独立**配置文件，刻意分离（CLI 设置不应污染�
 
 ## 命令语义（13 条）
 
-所有 `commandDef` 在 `src/groups/mgr/`，全部继承 `Command` 基类（见 [[routing-and-command-authoring]]）：
+所有 mgr 命令的 metadata 在 `builtin.toml`（group="mgr"），执行逻辑是各文件的 `mgrXxxCap`（见 [[routing-and-command-authoring]]）：
 
 **注册项管理**
 - `add` —— 一次源验证（`npm view` / `fetch HEAD` / `fs.access`），失败退出 `2`；alias 已存在也退出 `2`。支持 `--install "<cmd>" --bin <name>` 一行安装+注册。

@@ -69,50 +69,39 @@ export function getOsManager(): OsManager { return new SystemOsManager() }
 
 ## `systeminformation`（`si`）使用规则
 
-handler 代码触达底层 `systeminformation` 库的唯一合规路径是 `src/shared/system/adapter.ts` 中的 adapter 工厂。`adapter.ts` 总是返回同一份实现，因此调用方无需按 `process.platform` 分支。
+Capability 代码触达底层 `systeminformation` 库的唯一合规路径是 `src/shared/system/adapter.ts` 中的 adapter 工厂。`adapter.ts` 总是返回同一份实现，因此调用方无需按 `process.platform` 分支。
 
-handler 内禁止直接 `si` 引入。下面列出当前已存在的违规点，方便规划迁移。
+Capability 内禁止直接 `si` 引入。阶段 4 时已清理三个历史违规点（`bat.ts` / `mon.ts` / `svc.ts` 直接 `import si`），分别改走：
+- `getOsManager().getBattery()`（`src/core/caps/sys.ts` 的 `sysBatCap`）
+- `getOsManager().getDisplays()`（`sysMonCap`）
+- `getServiceManager().getServices()`（`src/core/caps/svc.ts` 的 `svcListCap`）
 
-**错误示例** —— handler 跳过 adapter，直接触达 `systeminformation`：
-
-```ts
-// src/groups/w/sys/bat.ts:2
-import si from 'systeminformation'
-```
-
-```ts
-// src/groups/w/sys/mon.ts:2
-import si from 'systeminformation'
-```
-
-下次触及这两个文件时，把 `si.*` 调用替换为对应 adapter（`getOsManager`、`getGpuManager` 等），或者先在 adapter 层新增一项资源再使用。新命令在 `src/groups/**` 下不得新增直接 `si` 引入；若没有现成 adapter 暴露所需数据，先把它加进 `src/shared/system/`，再扩展工厂。
+新 Capability 在 `src/core/caps/` 下不得新增直接 `si` 引入；若没有现成 adapter 暴露所需数据，先把它加进 `src/shared/system/`，再扩展 `adapter.ts` 工厂。
 
 ## 死引用反例
 
 **Legacy hazard** —— `src/shared/system/process.ts:2` 引入了 `pidusage` 但从未使用。这条引入是死代码，下次触及该文件时应一并删除；不要把这种模式复制到新模块。
 
-## 新命令的规则
+## 新 Capability 的规则
 
-handler 必须通过 adapter 工厂引入 manager，并消费返回的形态。示意：
+Capability 必须通过 adapter 工厂引入 manager，并消费返回的形态。示意（`src/core/caps/` 内）：
 
 ```ts
-// src/groups/w/proc/example.ts
-import { getCpuManager } from '../../../shared/system/adapter.js'
+// src/core/caps/example.ts
+import { getCpuManager } from '../../shared/system/adapter.js'
 
-export async function handler(_args: string[]): Promise<void> {
+async function executeExample(_args: string[]): Promise<void> {
   const cpu = await getCpuManager().getInfo()
   console.log(`load ${cpu.loadPercent}%`)
 }
 
-export const commandDef = {
-  name: 'example',
-  description: 'example',
-  handler,
-  examples: ['jc w example'],
+export const exampleCap = {
+  parse: () => null,
+  run: (_cfg, args) => executeExample(args),
 }
 ```
 
-handler 控制在 30 行以内；若超过，逻辑大概率应当放到 `src/shared/system/` 中。
+executor 控制在 30 行以内；若超过，逻辑大概率应当放到 `src/shared/system/` 中。
 
 ## 测试期规则
 

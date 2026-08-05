@@ -87,16 +87,16 @@ export default defineConfig({
 | 除 `route([])` 之外的 router 分支 | `tests/cli/router.test.ts:27-30` 仅覆盖空 argv 分支；未知 group、未知命令、help 标志短路、category 派发与 `defaultHandler` 调用都没有测试。 | 为未知 group、未知命令、`?` / `-h` / `--help` 短路、category 派发，以及 `defaultHandler` 分支补 `route` 用例。 |
 | `src/cli/router.ts:80` 的命令别名解析 | `c.name === parsed.command \|\| c.alias?.includes(parsed.command)` 没有测试；目前还没有带别名的 `Command` 定义，所以测试需要顺带至少加一个别名来触发该分支。 | 注册一个 `alias: ['x']` 的命令，断言 `route(['<g>', 'x'])` 能调用它。 |
 | 平台门禁路径 | `src/cli/router.ts:88-91` 以退出码 3 强制 `platform === 'win32'`；没有测试覆盖 `process.exit(3)` 调用或成功路径。 | 加测试，断言在非 win32 主机上 `process.exit(3)` 分支、以及 win32 上的 no-op 路径。 |
-| `output.ts` 的 chalk 封装 | `src/cli/output.ts:4-9` 导出 `jc`、`groupName`、`subCmd`、`error`、`warning`、`success`；没有测试断言它们是函数，或断言 `printCommandHelp` / `printGroupHelp` / `printCategoryHelp` 产出稳定输出。 | 加测试，捕获每个 printer 的 stdout，断言 fixture `Command` / `Group` / `Category` 渲染出的帮助文本。 |
+| `output.ts` 的 chalk 封装 | `src/cli/output.ts` 导出 `getStyledCliName`、`cliText`、`error`、`warning`、`success`；`cliText`（`{cli}` 占位符替换）值得专门断言。 | 加测试，捕获 printer 的 stdout，断言 fixture 渲染出的帮助文本；`cliText` 用 `JC_CLI_NAME` 环境切换验证占位符替换。 |
 | `adapter.ts` 工厂 | `src/shared/system/adapter.ts:16-26` 暴露七个工厂；现有测试只触达 `getCpuManager`、`getDiskManager` 与 `getProcessManager`。 | 加测试，调用每个工厂，断言返回的实例实现了文档化的 `*Manager` 接口形态。 |
 | 进程成功路径 | `tests/shared/system/process.test.ts:13-16` 只覆盖 `killProcess` 的失败路径；对真实 PID 的 `killProcess`、`getProcessByPort`、`getListeningPorts` 都没有验证。 | 加测试，`spawn` 出一个一次性子进程，按端口找到它，断言 `killProcess` resolve。 |
-| 每个新增/触及的 `commandDef` | 当前没有测试义务，因为该面尚未声明。 | 新增或修改任一 `commandDef` 时，至少加一个 vitest 用例：引入命令模块，mock 它依赖的 system adapter，用 fixture 参数向量调用 handler，断言用户可见输出（或在非 `win32` 主机上不发生 `process.exit`）。 |
+| 每个新增/触及的 builtin.toml `[[command]]` | builtin.toml 加载由 `tests/core/toml.test.ts` 覆盖（`parseBuiltinCommands`）；dispatch 由 `tests/core/dispatch.test.ts` 覆盖。 | 新增或修改任一命令记录时，至少加一个用例：直接 `dispatch` 该 TOMLCommand（注入 fake ctx + `_resetPromptIO` 喂交互行），断言用户可见输出或 registry 写入。 |
 
 触及上表任一行时，在同一份 PR 里把该行标为已关闭。除非生产改动必须先合入，否则不要把补缺口的测试拆成独立提交。
 
 ## Mock 策略
 
-mock 的是 adapter 工厂，而不是底层的 `systeminformation` 库。mock 库会把测试与 `si` 的形态耦合，导致每次归一化调整都要级联到 fixture。adapter 才是 handler 实际消费的契约，因此测试 mock 的也应该是它。
+mock 的是 adapter 工厂，而不是底层的 `systeminformation` 库。mock 库会把测试与 `si` 的形态耦合，导致每次归一化调整都要级联到 fixture。adapter 才是 Capability 实际消费的契约，因此测试 mock 的也应该是它。
 
 推荐形态（整模块 mock）：
 
