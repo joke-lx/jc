@@ -1,6 +1,6 @@
 // src/core/caps/svc.ts
 // svc 域 Capability（5 个 hook）：服务查询 / 启停。
-// executor 从 src/groups/w/svc/*.ts 原样搬移（阶段 4a）；
+// executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/；
 // svc 查询从直接 import si 改为走 adapter（getServiceManager），顺带清理违规点。
 import { execSync } from 'child_process'
 import { getServiceManager } from '../../shared/system/adapter.js'

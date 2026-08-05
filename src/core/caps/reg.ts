@@ -1,6 +1,6 @@
 // src/core/caps/reg.ts
 // reg 域 Capability（4 个 hook）：注册表查询 / 写入 / 删除 / 搜索（仅 Windows）。
-// executor 从 src/groups/w/reg/*.ts 原样搬移（阶段 4a）。
+// executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/。
 import { execSync } from 'child_process'
 import { cliText } from '../../cli/output.js'
 import type { Capability } from '../capabilities.js'

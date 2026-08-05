@@ -1,6 +1,6 @@
 // src/core/caps/user.ts
 // user 域 Capability（4 个 hook）：当前用户 / 用户列表 / 权限检查 / 提权。
-// executor 从 src/groups/w/user/*.ts 原样搬移（阶段 4a）。
+// executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/。
 import os from 'os'
 import { execSync } from 'child_process'
 import type { Capability } from '../capabilities.js'

@@ -1,6 +1,6 @@
 // src/core/caps/sys.ts
 // sys 域 Capability（12 个 hook）：系统信息 / 电池 / 显示器 / 电源方案。
-// executor 从 src/groups/w/sys/*.ts 原样搬移（阶段 4a）；bat/mon 从直接 import si
+// executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/；bat/mon 从直接 import si
 // 改为走 adapter（getOsManager().getBattery/getDisplays），顺带清理违规点。
 import { execSync } from 'child_process'
 import { getOsManager, getCpuManager, getMemoryManager, getDiskManager, getGpuManager } from '../../shared/system/adapter.js'

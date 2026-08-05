@@ -1,6 +1,6 @@
 // src/core/caps/fs.ts
 // fs 域 Capability（13 个 hook）：文件 / 目录操作。
-// executor 从 src/groups/w/file/*.ts 原样搬移（阶段 4a），含 cpDir/searchDir 等 helper。
+// executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/，含 cpDir/searchDir 等 helper。
 import fs from 'fs'
 import path from 'path'
 import { cliText } from '../../cli/output.js'

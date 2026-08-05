@@ -1,7 +1,11 @@
 // src/shared/registry/confirm.ts
 // 破坏性操作确认提示的独立 helper。
-// 提升位置：本函数原在 src/groups/w/file/rm.ts:5-13 私有定义；mgr 组（rm / rename）需要复用时
-// 提到此处，避免在两个 handler 中各复制一份（也避免每加一条破坏性命令就 copy 一份）。
+// 提升位置：本函数原在 src/groups/w/file/rm.ts:5-13 私有定义（rm.ts 已于阶段 4 提炼为
+// src/core/caps/fs.ts 的 fsRmCap）；mgr 组（rm / rename）需要复用时提到此处，避免在两个
+// handler 中各复制一份（也避免每加一条破坏性命令就 copy 一份）。
+//
+// 阶段 4 之后破坏性确认上提 dispatch（builtin.toml 的 danger + confirmText），
+// 此 helper 仍保留供 register store 之外的 CLI 工具复用。
 //
 // 实现：复用 prompt.ts 的行读取 + TTY 检测，避免在测试中需要单独 mock 第二个 readline 实例。
 // 设计要点：

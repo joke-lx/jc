@@ -1,6 +1,6 @@
 // src/core/caps/net.ts
 // net 域 Capability（15 个 hook）：网络 / DNS / WiFi / 路由 / 端口扫描。
-// executor 从 src/groups/w/net/*.ts 原样搬移（阶段 4a）。
+// executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/。
 import net from 'net'
 import { execSync } from 'child_process'
 import { getNetworkManager } from '../../shared/system/adapter.js'
