@@ -25,6 +25,33 @@ export interface OsManager {
   getHostname(): Promise<string>
   // getUptime 返回人类可读字符串（"3d 5h 22m"）；这是与 getInfo 的语义分界点。
   getUptime(): Promise<string>
+  // 电池状态。hasBattery=false 时返回 null（无电池设备），避免调用方判 undefined。
+  getBattery(): Promise<BatteryInfo | null>
+  // 显示器列表。空数组 = 无显示器。
+  getDisplays(): Promise<DisplayInfo[]>
+}
+
+// 电池信息（systeminformation battery() 的精选字段）。
+export interface BatteryInfo {
+  percent: number
+  acConnected: boolean
+  isCharging: boolean
+  timeRemaining: number  // 秒
+  maxCapacity?: number
+  currentCapacity?: number
+}
+
+// 显示器信息（systeminformation graphics().displays 的精选字段）。
+export interface DisplayInfo {
+  model?: string
+  main?: boolean
+  resolutionX?: number
+  resolutionY?: number
+  currentResX?: number
+  currentResY?: number
+  pixelDepth?: number
+  sizeX?: number  // mm
+  sizeY?: number  // mm
 }
 
 export class SystemOsManager implements OsManager {
@@ -65,5 +92,33 @@ export class SystemOsManager implements OsManager {
     if (d > 0) return `${d}d ${h}h ${m}m`
     if (h > 0) return `${h}h ${m}m`
     return `${m}m`
+  }
+
+  async getBattery(): Promise<BatteryInfo | null> {
+    const bat = await si.battery()
+    if (!bat.hasBattery) return null
+    return {
+      percent: bat.percent,
+      acConnected: bat.acConnected,
+      isCharging: bat.isCharging,
+      timeRemaining: bat.timeRemaining,
+      maxCapacity: bat.maxCapacity,
+      currentCapacity: bat.currentCapacity,
+    }
+  }
+
+  async getDisplays(): Promise<DisplayInfo[]> {
+    const graphics = await si.graphics()
+    return (graphics.displays || []).map((d) => ({
+      model: d.model,
+      main: d.main,
+      resolutionX: d.resolutionX,
+      resolutionY: d.resolutionY,
+      currentResX: d.currentResX,
+      currentResY: d.currentResY,
+      pixelDepth: d.pixelDepth,
+      sizeX: d.sizeX,
+      sizeY: d.sizeY,
+    }))
   }
 }

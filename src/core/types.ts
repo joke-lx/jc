@@ -39,6 +39,13 @@ export interface TOMLCommand {
   platform?: string[]
   // 禁用：false 时 dispatch 拒绝执行。
   enabled?: boolean
+  // w 组的展示分组（tools/pwr/task/wsl 等）。group index 按此路由到 Category。
+  category?: string
+  // 相关命令链接（单命令帮助的 "相关" 段）。含 {cli} 占位符。
+  related?: string[]
+  // danger 确认的定制文案（可选）。缺省用 dispatch 的默认 "确认执行 X?"。
+  // 用于 mgr rm/rename、w file rm 等需要保留原定制文案的危险命令。
+  confirmText?: string
 }
 
 // dispatch 的上下文：Capability.run 唯一能接触的外部契约。

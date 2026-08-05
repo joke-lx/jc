@@ -348,3 +348,574 @@ with = { bin = "docker", args = ["ps", "-a"] }
 platform = ["win32"]
 
 # ===== w user（0 条 L1；users 的 posix 分支含管道 → 留 L2；admin/runas/who 已 L2）=====
+
+# ===== w proc（8 条，L2 → 阶段 4a 提炼为 Capability）=====
+[[command]]
+name = "p"
+group = "w"
+category = "proc"
+description = "查端口占用的进程"
+helpText = "用法:\n  {cli} w p [无参]  - 列所有监听端口\n  {cli} w p <PORT>  - 查指定端口"
+examples = ["{cli} w p", "{cli} w p 3306"]
+related = ["{cli} w pk", "{cli} w k", "{cli} w portscan"]
+hook = "proc.port"
+
+[[command]]
+name = "pk"
+group = "w"
+category = "proc"
+description = "一键查并杀端口进程"
+helpText = "用法:\n  {cli} w pk <PORT>     - 强制杀\n  {cli} w pk <PORT> --list - 只查不杀\n  {cli} w pk <PORT> --soft - 优雅终止"
+examples = ["{cli} w pk 8080", "{cli} w pk 3000 --list"]
+related = ["{cli} w p", "{cli} w k", "{cli} w kn"]
+hook = "proc.portkill"
+
+[[command]]
+name = "k"
+group = "w"
+category = "proc"
+description = "按 PID 杀进程"
+helpText = "用法:\n  {cli} w k <PID>  - 强制结束指定 PID"
+examples = ["{cli} w k 1234"]
+related = ["{cli} w p", "{cli} w pk", "{cli} w kn", "{cli} w ps"]
+hook = "proc.kill"
+
+[[command]]
+name = "kn"
+group = "w"
+category = "proc"
+description = "按进程名杀进程"
+helpText = "用法:\n  {cli} w kn <NAME>  - 如 chrome / node"
+examples = ["{cli} w kn chrome", "{cli} w kn node"]
+related = ["{cli} w k", "{cli} w ps", "{cli} w p"]
+hook = "proc.killname"
+
+[[command]]
+name = "ps"
+group = "w"
+category = "proc"
+description = "查进程"
+helpText = "用法:\n  {cli} w ps [无参]  - 列出全部进程\n  {cli} w ps <NAME>  - 按进程名过滤"
+examples = ["{cli} w ps", "{cli} w ps chrome"]
+related = ["{cli} w p", "{cli} w k", "{cli} w kn", "{cli} w top"]
+hook = "proc.ps"
+
+[[command]]
+name = "top"
+group = "w"
+category = "proc"
+description = "CPU 占用 Top20"
+helpText = "用法:\n  {cli} w top [N]  - CPU 降序前 N (默认 20)"
+examples = ["{cli} w top"]
+related = ["{cli} w mem", "{cli} w ps", "{cli} w psg"]
+hook = "proc.top"
+
+[[command]]
+name = "mem"
+group = "w"
+category = "proc"
+description = "内存占用 Top20 (MB)"
+helpText = "用法:\n  {cli} w mem [N]  - 内存降序前 N (默认 20)"
+examples = ["{cli} w mem"]
+related = ["{cli} w top", "{cli} w ps", "{cli} w psg"]
+hook = "proc.mem"
+
+[[command]]
+name = "psg"
+group = "w"
+category = "proc"
+description = "进程统计概览"
+helpText = "用法:\n  {cli} w psg [无参] - 进程统计概览"
+examples = ["{cli} w psg"]
+related = ["{cli} w ps", "{cli} w top", "{cli} w mem"]
+hook = "proc.psg"
+
+# ===== w sys（12 条，L2 → 阶段 4a 提炼为 Capability）=====
+[[command]]
+name = "sysinfo"
+group = "w"
+category = "sys"
+description = "系统详细信息"
+helpText = "用法:\n  {cli} w sysinfo - 显示系统完整信息"
+examples = ["{cli} w sysinfo"]
+related = ["{cli} w host", "{cli} w cpu", "{cli} w meminfo", "{cli} w disk"]
+hook = "sys.sysinfo"
+
+[[command]]
+name = "host"
+group = "w"
+category = "sys"
+description = "本机主机名"
+examples = ["{cli} w host"]
+related = ["{cli} w ip", "{cli} w sysinfo"]
+hook = "sys.host"
+
+[[command]]
+name = "uptime"
+group = "w"
+category = "sys"
+description = "系统运行时长"
+examples = ["{cli} w uptime"]
+related = ["{cli} w host", "{cli} w sysinfo"]
+hook = "sys.uptime"
+
+[[command]]
+name = "cpu"
+group = "w"
+category = "sys"
+description = "CPU 信息"
+examples = ["{cli} w cpu"]
+related = ["{cli} w meminfo", "{cli} w gpu", "{cli} w sysinfo"]
+hook = "sys.cpu"
+
+[[command]]
+name = "meminfo"
+group = "w"
+category = "sys"
+description = "内存信息"
+examples = ["{cli} w meminfo"]
+related = ["{cli} w cpu", "{cli} w disk", "{cli} w sysinfo"]
+hook = "sys.meminfo"
+
+[[command]]
+name = "disk"
+group = "w"
+category = "sys"
+description = "磁盘卷信息 (Get-Volume 风格)"
+examples = ["{cli} w disk"]
+related = ["{cli} w diskfull", "{cli} w sysinfo"]
+hook = "sys.disk"
+
+[[command]]
+name = "diskfull"
+group = "w"
+category = "sys"
+description = "完整磁盘信息 (Get-PSDrive 风格)"
+examples = ["{cli} w diskfull"]
+related = ["{cli} w disk", "{cli} w sysinfo"]
+hook = "sys.diskfull"
+
+[[command]]
+name = "gpu"
+group = "w"
+category = "sys"
+description = "GPU 信息"
+examples = ["{cli} w gpu"]
+related = ["{cli} w cpu", "{cli} w sysinfo"]
+hook = "sys.gpu"
+
+[[command]]
+name = "bios"
+group = "w"
+category = "sys"
+description = "BIOS 信息"
+examples = ["{cli} w bios"]
+related = ["{cli} w sysinfo"]
+hook = "sys.bios"
+
+[[command]]
+name = "bat"
+group = "w"
+category = "sys"
+description = "电池状态"
+examples = ["{cli} w bat"]
+related = ["{cli} w sysinfo", "{cli} w powercfg"]
+hook = "sys.bat"
+
+[[command]]
+name = "mon"
+group = "w"
+category = "sys"
+description = "显示器信息"
+examples = ["{cli} w mon"]
+related = ["{cli} w gpu", "{cli} w sysinfo"]
+hook = "sys.mon"
+
+[[command]]
+name = "powercfg"
+group = "w"
+category = "sys"
+description = "电源方案信息"
+examples = ["{cli} w powercfg"]
+related = ["{cli} w bat", "{cli} w sysinfo"]
+hook = "sys.powercfg"
+
+# ===== w net（15 条，L2 → 阶段 4a 提炼为 Capability）=====
+[[command]]
+name = "ip"
+group = "w"
+category = "net"
+description = "网络接口信息 (IP/MAC)"
+examples = ["{cli} w ip"]
+related = ["{cli} w ip4", "{cli} w mac", "{cli} w wifi"]
+hook = "net.ip"
+
+[[command]]
+name = "ip4"
+group = "w"
+category = "net"
+description = "IPv4 地址"
+examples = ["{cli} w ip4"]
+related = ["{cli} w ip", "{cli} w mac"]
+hook = "net.ip4"
+
+[[command]]
+name = "dns"
+group = "w"
+category = "net"
+description = "刷新 DNS 缓存"
+examples = ["{cli} w dns"]
+related = ["{cli} w ns", "{cli} w proxy"]
+hook = "net.dns"
+
+[[command]]
+name = "ns"
+group = "w"
+category = "net"
+description = "DNS 查询 (nslookup)"
+examples = ["{cli} w ns google.com"]
+related = ["{cli} w dns", "{cli} w ping"]
+hook = "net.ns"
+
+[[command]]
+name = "ping"
+group = "w"
+category = "net"
+description = "Ping 主机"
+examples = ["{cli} w ping google.com", "{cli} w ping 8.8.8.8"]
+related = ["{cli} w ns", "{cli} w trace"]
+hook = "net.ping"
+
+[[command]]
+name = "trace"
+group = "w"
+category = "net"
+description = "路由追踪"
+examples = ["{cli} w trace google.com"]
+related = ["{cli} w ping", "{cli} w route"]
+hook = "net.trace"
+
+[[command]]
+name = "route"
+group = "w"
+category = "net"
+description = "路由表"
+examples = ["{cli} w route"]
+related = ["{cli} w trace", "{cli} w ip"]
+hook = "net.route"
+
+[[command]]
+name = "conn"
+group = "w"
+category = "net"
+description = "TCP 连接信息"
+examples = ["{cli} w conn"]
+related = ["{cli} w p", "{cli} w portscan"]
+hook = "net.conn"
+
+[[command]]
+name = "wifi"
+group = "w"
+category = "net"
+description = "WiFi 连接信息"
+examples = ["{cli} w wifi"]
+related = ["{cli} w wifipwd", "{cli} w ip"]
+hook = "net.wifi"
+
+[[command]]
+name = "wifipwd"
+group = "w"
+category = "net"
+description = "WiFi 密码 (仅 Windows)"
+examples = ["{cli} w wifipwd"]
+related = ["{cli} w wifi", "{cli} w wifiexp"]
+hook = "net.wifipwd"
+platform = ["win32"]
+
+[[command]]
+name = "wifiexp"
+group = "w"
+category = "net"
+description = "导出 WiFi 配置 (仅 Windows)"
+examples = ["{cli} w wifiexp"]
+related = ["{cli} w wifi", "{cli} w wifipwd"]
+hook = "net.wifiexp"
+platform = ["win32"]
+
+[[command]]
+name = "proxy"
+group = "w"
+category = "net"
+description = "代理设置"
+examples = ["{cli} w proxy"]
+related = ["{cli} w dns", "{cli} w ip"]
+hook = "net.proxy"
+
+[[command]]
+name = "portscan"
+group = "w"
+category = "net"
+description = "端口扫描"
+examples = ["{cli} w portscan", "{cli} w portscan 192.168.1.1 22,80,443"]
+related = ["{cli} w p", "{cli} w conn"]
+hook = "net.portscan"
+
+[[command]]
+name = "mac"
+group = "w"
+category = "net"
+description = "MAC 地址"
+examples = ["{cli} w mac"]
+related = ["{cli} w ip", "{cli} w ip4"]
+hook = "net.mac"
+
+[[command]]
+name = "share"
+group = "w"
+category = "net"
+description = "网络共享"
+examples = ["{cli} w share"]
+related = ["{cli} w ip", "{cli} w proxy"]
+hook = "net.share"
+
+# ===== w file（13 条，L2 → 阶段 4a 提炼为 Capability）=====
+[[command]]
+name = "ls"
+group = "w"
+category = "file"
+description = "列出目录内容"
+examples = ["{cli} w ls", "{cli} w ls C:\\"]
+related = ["{cli} w pwd", "{cli} w dtree", "{cli} w find"]
+hook = "fs.ls"
+
+[[command]]
+name = "pwd"
+group = "w"
+category = "file"
+description = "显示当前目录"
+examples = ["{cli} w pwd"]
+related = ["{cli} w ls", "{cli} w cd"]
+hook = "fs.pwd"
+
+[[command]]
+name = "cd"
+group = "w"
+category = "file"
+description = "切换目录 (仅当前会话)"
+examples = ["{cli} w cd C:\\", "{cli} w cd .."]
+related = ["{cli} w pwd", "{cli} w ls"]
+hook = "fs.cd"
+
+[[command]]
+name = "rm"
+group = "w"
+category = "file"
+description = "删除目录 (含确认提示)"
+examples = ["{cli} w rm ./node_modules"]
+related = ["{cli} w del", "{cli} w mkdir"]
+hook = "fs.rm"
+
+[[command]]
+name = "del"
+group = "w"
+category = "file"
+description = "删除文件"
+examples = ["{cli} w del ./temp.txt"]
+related = ["{cli} w rm", "{cli} w cp", "{cli} w mv"]
+hook = "fs.del"
+
+[[command]]
+name = "mkdir"
+group = "w"
+category = "file"
+description = "创建目录"
+examples = ["{cli} w mkdir ./newdir", "{cli} w mkdir ./a/b/c"]
+related = ["{cli} w rm", "{cli} w touch"]
+hook = "fs.mkdir"
+
+[[command]]
+name = "touch"
+group = "w"
+category = "file"
+description = "创建空文件或更新文件时间戳"
+examples = ["{cli} w touch ./newfile.txt"]
+related = ["{cli} w mkdir", "{cli} w del"]
+hook = "fs.touch"
+
+[[command]]
+name = "cp"
+group = "w"
+category = "file"
+description = "复制文件或目录"
+examples = ["{cli} w cp file.txt backup.txt", "{cli} w cp dir1 dir2"]
+related = ["{cli} w mv", "{cli} w del", "{cli} w ls"]
+hook = "fs.cp"
+
+[[command]]
+name = "mv"
+group = "w"
+category = "file"
+description = "移动或重命名文件/目录"
+examples = ["{cli} w mv old.txt new.txt", "{cli} w mv file.txt ./backup/"]
+related = ["{cli} w cp", "{cli} w del", "{cli} w ls"]
+hook = "fs.mv"
+
+[[command]]
+name = "find"
+group = "w"
+category = "file"
+description = "递归搜索文件"
+examples = ["{cli} w find .ts", "{cli} w find node_modules C:\\project"]
+related = ["{cli} w ls", "{cli} w dtree"]
+hook = "fs.find"
+
+[[command]]
+name = "size"
+group = "w"
+category = "file"
+description = "目录或文件大小"
+examples = ["{cli} w size .", "{cli} w size ./node_modules"]
+related = ["{cli} w disk", "{cli} w ls", "{cli} w dtree"]
+hook = "fs.size"
+
+[[command]]
+name = "dtree"
+group = "w"
+category = "file"
+description = "目录树"
+examples = ["{cli} w dtree", "{cli} w dtree C:\\project"]
+related = ["{cli} w ls", "{cli} w find", "{cli} w size"]
+hook = "fs.dtree"
+
+[[command]]
+name = "ln"
+group = "w"
+category = "file"
+description = "创建符号链接"
+examples = ["{cli} w ln /real/path /link/path"]
+related = ["{cli} w cp", "{cli} w mv", "{cli} w ls"]
+hook = "fs.ln"
+
+# ===== w svc（5 条，L2 → 阶段 4a 提炼为 Capability）=====
+[[command]]
+name = "svc"
+group = "w"
+category = "svc"
+description = "查服务"
+examples = ["{cli} w svc", "{cli} w svc w32time"]
+related = ["{cli} w svcstart", "{cli} w svcstop"]
+hook = "svc.list"
+
+[[command]]
+name = "svcstart"
+group = "w"
+category = "svc"
+description = "启动服务"
+examples = ["{cli} w svcstart w32time"]
+related = ["{cli} w svc", "{cli} w svcstop"]
+hook = "svc.start"
+
+[[command]]
+name = "svcstop"
+group = "w"
+category = "svc"
+description = "停止服务"
+examples = ["{cli} w svcstop w32time"]
+related = ["{cli} w svc", "{cli} w svcstart"]
+hook = "svc.stop"
+
+[[command]]
+name = "svcrestart"
+group = "w"
+category = "svc"
+description = "重启服务"
+examples = ["{cli} w svcrestart w32time"]
+related = ["{cli} w svc", "{cli} w svcstart", "{cli} w svcstop"]
+hook = "svc.restart"
+
+[[command]]
+name = "svcdelayed"
+group = "w"
+category = "svc"
+description = "设置服务为延迟自启"
+examples = ["{cli} w svcdelayed w32time"]
+related = ["{cli} w svc", "{cli} w svcstart"]
+hook = "svc.delayed"
+
+# ===== w reg（4 条，L2 → 阶段 4a 提炼为 Capability，仅 Windows）=====
+[[command]]
+name = "reg"
+group = "w"
+category = "reg"
+description = "查注册表项"
+examples = ['{cli} w reg "HKCU\Software\..."']
+related = ["{cli} w regset", "{cli} w regdel"]
+hook = "reg.query"
+platform = ["win32"]
+
+[[command]]
+name = "regset"
+group = "w"
+category = "reg"
+description = "写注册表值"
+examples = ["{cli} w regset <path> <name> <value>"]
+related = ["{cli} w reg", "{cli} w regdel"]
+hook = "reg.set"
+platform = ["win32"]
+
+[[command]]
+name = "regdel"
+group = "w"
+category = "reg"
+description = "删注册表项"
+examples = ["{cli} w regdel <path>"]
+related = ["{cli} w reg", "{cli} w regset"]
+hook = "reg.del"
+platform = ["win32"]
+
+[[command]]
+name = "regfind"
+group = "w"
+category = "reg"
+description = "搜注册表值名"
+examples = ["{cli} w regfind <pattern>"]
+related = ["{cli} w reg"]
+hook = "reg.find"
+platform = ["win32"]
+
+# ===== w user（4 条，L2 → 阶段 4a 提炼为 Capability）=====
+[[command]]
+name = "who"
+group = "w"
+category = "user"
+description = "当前用户信息"
+examples = ["{cli} w who"]
+related = ["{cli} w admin", "{cli} w runas"]
+hook = "user.who"
+
+[[command]]
+name = "users"
+group = "w"
+category = "user"
+description = "列出系统用户"
+examples = ["{cli} w users"]
+related = ["{cli} w who", "{cli} w admin"]
+hook = "user.list"
+
+[[command]]
+name = "admin"
+group = "w"
+category = "user"
+description = "检查是否管理员/root"
+examples = ["{cli} w admin"]
+related = ["{cli} w who", "{cli} w runas"]
+hook = "user.admin"
+
+[[command]]
+name = "runas"
+group = "w"
+category = "user"
+description = "以管理员/root 身份运行"
+examples = ["{cli} w runas"]
+related = ["{cli} w admin", "{cli} w who"]
+hook = "user.runas"

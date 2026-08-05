@@ -16,6 +16,26 @@
 import { spawn } from 'child_process'
 import open from 'open'
 import type { Ctx } from './types.js'
+import {
+  procPortCap, procPortkillCap, procKillCap, procKillnameCap,
+  procPsCap, procTopCap, procMemCap, procPsgCap,
+} from './caps/proc.js'
+import {
+  sysSysinfoCap, sysHostCap, sysUptimeCap, sysCpuCap, sysMeminfoCap,
+  sysDiskCap, sysDiskfullCap, sysGpuCap, sysBiosCap, sysBatCap, sysMonCap, sysPowercfgCap,
+} from './caps/sys.js'
+import {
+  netIpCap, netIp4Cap, netDnsCap, netNsCap, netPingCap, netTraceCap, netRouteCap,
+  netConnCap, netWifiCap, netWifipwdCap, netWifiexpCap, netProxyCap, netPortscanCap,
+  netMacCap, netShareCap,
+} from './caps/net.js'
+import {
+  fsLsCap, fsPwdCap, fsCdCap, fsRmCap, fsDelCap, fsMkdirCap, fsTouchCap, fsCpCap,
+  fsMvCap, fsFindCap, fsSizeCap, fsDtreeCap, fsLnCap,
+} from './caps/fs.js'
+import { svcListCap, svcStartCap, svcStopCap, svcRestartCap, svcDelayedCap } from './caps/svc.js'
+import { regQueryCap, regSetCap, regDelCap, regFindCap } from './caps/reg.js'
+import { userWhoCap, userListCap, userAdminCap, userRunasCap } from './caps/user.js'
 
 export interface Capability<C = unknown> {
   // 加载期校验 + 定型。raw 是 TOML 里 with 字段的原始值。
@@ -111,10 +131,78 @@ const openCap: Capability<OpenCfg> = {
 
 // ---- 注册表 ----
 
-// hook 名 → Capability。新能力在此注册一行；阶段 4 提炼真逻辑命令时逐个补充。
+// hook 名 → Capability。新能力在此注册一行。
 export const capabilities: Record<string, Capability> = {
   spawn: spawnCap,
   open: openCap,
+  // proc 域
+  'proc.port': procPortCap,
+  'proc.portkill': procPortkillCap,
+  'proc.kill': procKillCap,
+  'proc.killname': procKillnameCap,
+  'proc.ps': procPsCap,
+  'proc.top': procTopCap,
+  'proc.mem': procMemCap,
+  'proc.psg': procPsgCap,
+  // sys 域
+  'sys.sysinfo': sysSysinfoCap,
+  'sys.host': sysHostCap,
+  'sys.uptime': sysUptimeCap,
+  'sys.cpu': sysCpuCap,
+  'sys.meminfo': sysMeminfoCap,
+  'sys.disk': sysDiskCap,
+  'sys.diskfull': sysDiskfullCap,
+  'sys.gpu': sysGpuCap,
+  'sys.bios': sysBiosCap,
+  'sys.bat': sysBatCap,
+  'sys.mon': sysMonCap,
+  'sys.powercfg': sysPowercfgCap,
+  // net 域
+  'net.ip': netIpCap,
+  'net.ip4': netIp4Cap,
+  'net.dns': netDnsCap,
+  'net.ns': netNsCap,
+  'net.ping': netPingCap,
+  'net.trace': netTraceCap,
+  'net.route': netRouteCap,
+  'net.conn': netConnCap,
+  'net.wifi': netWifiCap,
+  'net.wifipwd': netWifipwdCap,
+  'net.wifiexp': netWifiexpCap,
+  'net.proxy': netProxyCap,
+  'net.portscan': netPortscanCap,
+  'net.mac': netMacCap,
+  'net.share': netShareCap,
+  // fs 域
+  'fs.ls': fsLsCap,
+  'fs.pwd': fsPwdCap,
+  'fs.cd': fsCdCap,
+  'fs.rm': fsRmCap,
+  'fs.del': fsDelCap,
+  'fs.mkdir': fsMkdirCap,
+  'fs.touch': fsTouchCap,
+  'fs.cp': fsCpCap,
+  'fs.mv': fsMvCap,
+  'fs.find': fsFindCap,
+  'fs.size': fsSizeCap,
+  'fs.dtree': fsDtreeCap,
+  'fs.ln': fsLnCap,
+  // svc 域
+  'svc.list': svcListCap,
+  'svc.start': svcStartCap,
+  'svc.stop': svcStopCap,
+  'svc.restart': svcRestartCap,
+  'svc.delayed': svcDelayedCap,
+  // reg 域
+  'reg.query': regQueryCap,
+  'reg.set': regSetCap,
+  'reg.del': regDelCap,
+  'reg.find': regFindCap,
+  // user 域
+  'user.who': userWhoCap,
+  'user.list': userListCap,
+  'user.admin': userAdminCap,
+  'user.runas': userRunasCap,
 }
 
 export function getCapability(hook: string): Capability {

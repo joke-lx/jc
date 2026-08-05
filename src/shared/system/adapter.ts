@@ -25,6 +25,8 @@ import { SystemGpuManager } from './gpu.js'
 import type { GpuManager, GpuInfo } from './gpu.js'
 import { SystemOsManager } from './os.js'
 import type { OsManager, OsInfo } from './os.js'
+import { SystemServiceManager } from './service.js'
+import type { ServiceManager, ServiceInfo } from './service.js'
 
 // 每个 manager 一个工厂函数。延迟实例化（每次 new）确保 manager 内部无状态共享。
 // 若发现某 manager 内部无状态且调用频繁，可改成模块级单例；目前不必要。
@@ -40,6 +42,7 @@ export function getMemoryManager(): MemoryManager { return new SystemMemoryManag
 export function getDiskManager(): DiskManager { return new SystemDiskManager() }
 export function getGpuManager(): GpuManager { return new SystemGpuManager() }
 export function getOsManager(): OsManager { return new SystemOsManager() }
+export function getServiceManager(): ServiceManager { return new SystemServiceManager() }
 
 // 重导出所有 interface：调用方只 import './adapter.js' 一次就拿到所有类型。
 // 避免"import manager + import type"两行的样板。
@@ -50,5 +53,6 @@ export type {
   MemoryManager, MemoryInfo,
   DiskManager, DiskInfo,
   GpuManager, GpuInfo,
-  OsManager, OsInfo,
+  OsManager, OsInfo, BatteryInfo, DisplayInfo,
+  ServiceManager, ServiceInfo,
 }
