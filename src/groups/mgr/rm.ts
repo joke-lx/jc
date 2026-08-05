@@ -41,20 +41,14 @@ async function executeRm(args: string[]): Promise<void> {
   console.log(`已删除: ${item.alias}`)
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class RmCommand extends Command {
-  name = "rm"
-  description = "按别名删除已注册的项（需确认；缺 alias 时交互选择）"
-  examples = [`${this.bin} mgr rm tsc`, `${this.bin} mgr rm   # TTY 下选 alias`]
-  related = [`${this.bin} mgr list`, `${this.bin} mgr rename`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeRm(args)
-  }
+export const mgrRmCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeRm(args),
 }
 
-export const commandDef = new RmCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrRmCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

@@ -118,20 +118,14 @@ async function executeImport(args: string[]): Promise<void> {
   }
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class ImportCommand extends Command {
-  name = "import"
-  description = "从文件或 stdin 导入注册表 JSON（缺来源时交互问；跳过后问是否切换 --merge）"
-  examples = [`${this.bin} mgr import registry.json`, `cat r.json | ${this.bin} mgr import --strict`, `${this.bin} mgr import   # TTY 下选 stdin/文件`]
-  related = [`${this.bin} mgr export`, `${this.bin} mgr backup`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeImport(args)
-  }
+export const mgrImportCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeImport(args),
 }
 
-export const commandDef = new ImportCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrImportCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

@@ -171,20 +171,14 @@ async function executeCname(args: string[]): Promise<void> {
   else await actionReset()
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class CnameCommand extends Command {
-  name = "cname"
-  description = "查看或设置 jc 命令的别名（如 bb）"
-  examples = [`${this.bin} mgr cname`, `${this.bin} mgr cname bb`, `${this.bin} mgr cname set bb`, `${this.bin} mgr cname reset`]
-  related = [`${this.bin} mgr config`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeCname(args)
-  }
+export const mgrCnameCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeCname(args),
 }
 
-export const commandDef = new CnameCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrCnameCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

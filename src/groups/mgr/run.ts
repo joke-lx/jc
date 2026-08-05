@@ -59,20 +59,14 @@ async function executeRun(args: string[]): Promise<void> {
   }
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class RunCommand extends Command {
-  name = "run"
-  description = "按别名执行已注册的项（缺 alias 时交互选择）"
-  examples = [`${this.bin} mgr run tsc --version`, `${this.bin} mgr run   # TTY 下选 alias`]
-  related = [`${this.bin} mgr add`, `${this.bin} mgr list`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeRun(args)
-  }
+export const mgrRunCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeRun(args),
 }
 
-export const commandDef = new RunCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrRunCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

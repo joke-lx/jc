@@ -84,7 +84,7 @@ export async function dispatch(cmd: TOMLCommand, argv: string[], ctx: Ctx): Prom
   const template = extractTemplate(cmd.with)
   const args = expandTemplate(template, bound)
 
-  if (cmd.danger !== 'safe') {
+  if (cmd.danger === 'destructive') {
     const text = cmd.confirmText ?? `确认执行 ${cmd.name}? (y/N) `
     const ok = await ctx.confirm(text)
     if (!ok) { console.log('已取消'); return }

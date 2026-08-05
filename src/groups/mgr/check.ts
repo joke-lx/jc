@@ -85,20 +85,14 @@ async function executeCheck(args: string[]): Promise<void> {
   console.log(`OK: ${alias} (${r.exec})`)
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class CheckCommand extends Command {
-  name = "check"
-  description = "重新验证已注册项的源是否可达（无 alias 时交互选单个/全部）"
-  examples = [`${this.bin} mgr check tsc`, `${this.bin} mgr check   # TTY 下选单个/全部`]
-  related = [`${this.bin} mgr add`, `${this.bin} mgr list`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeCheck(args)
-  }
+export const mgrCheckCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeCheck(args),
 }
 
-export const commandDef = new CheckCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrCheckCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

@@ -187,20 +187,14 @@ async function executeAdd(args: string[]): Promise<void> {
   console.log(`已注册: ${normalizedAlias} -> ${exec}`)
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class AddCommand extends Command {
-  name = "add"
-  description = "注册一个 npm 包 / Python 脚本 / EXE 到统一管理器（支持 --install 模式）"
-  examples = [`${this.bin} mgr add npm typescript --alias tsc`, `${this.bin} mgr add py --install "uv tool install <pkg>" --bin <exec> --alias <alias>`, `${this.bin} mgr add npm --install "npm install -g <pkg>" --bin <exec> --alias <alias>`, `${this.bin} mgr add   # TTY 下逐步问`]
-  related = [`${this.bin} mgr list`, `${this.bin} mgr run`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeAdd(args)
-  }
+export const mgrAddCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeAdd(args),
 }
 
-export const commandDef = new AddCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrAddCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

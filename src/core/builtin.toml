@@ -919,3 +919,116 @@ description = "以管理员/root 身份运行"
 examples = ["{cli} w runas"]
 related = ["{cli} w admin", "{cli} w who"]
 hook = "user.runas"
+
+# ===== mgr（13 条，L2 → 阶段 4b 提炼为 Capability）=====
+[[command]]
+name = "add"
+group = "mgr"
+description = "注册一个 npm 包 / Python 脚本 / EXE 到统一管理器（支持 --install 模式）"
+examples = ["{cli} mgr add npm typescript --alias tsc", "{cli} mgr add py --install \"uv tool install <pkg>\" --bin <exec> --alias <alias>", "{cli} mgr add npm --install \"npm install -g <pkg>\" --bin <exec> --alias <alias>", "{cli} mgr add   # TTY 下逐步问"]
+related = ["{cli} mgr list", "{cli} mgr run"]
+hook = "mgr.add"
+
+[[command]]
+name = "install"
+group = "mgr"
+description = "安装一个外部工具并注册为 alias（先跑 --cmd，再 which --bin）"
+examples = ["{cli} mgr install --cmd \"uv tool install <pkg>\" --bin <exec> --alias <alias>", "{cli} mgr install --cmd \"npm install -g <pkg>\" --bin <exec> --alias <alias> --kind npm"]
+related = ["{cli} mgr add", "{cli} mgr list"]
+hook = "mgr.install"
+
+[[command]]
+name = "list"
+group = "mgr"
+description = "列出已注册的项"
+examples = ["{cli} mgr list"]
+related = ["{cli} mgr add", "{cli} mgr rm"]
+hook = "mgr.list"
+
+[[command]]
+name = "run"
+group = "mgr"
+description = "按别名执行已注册的项（缺 alias 时交互选择）"
+examples = ["{cli} mgr run tsc --version", "{cli} mgr run   # TTY 下选 alias"]
+related = ["{cli} mgr add", "{cli} mgr list"]
+hook = "mgr.run"
+
+[[command]]
+name = "rm"
+group = "mgr"
+description = "按别名删除已注册的项（需确认；缺 alias 时交互选择）"
+examples = ["{cli} mgr rm tsc", "{cli} mgr rm   # TTY 下选 alias"]
+related = ["{cli} mgr list", "{cli} mgr rename"]
+hook = "mgr.rm"
+
+[[command]]
+name = "rename"
+group = "mgr"
+description = "修改已注册项的别名（需确认；缺参时交互填入）"
+examples = ["{cli} mgr rename tsc tscc", "{cli} mgr rename   # TTY 下逐步问"]
+related = ["{cli} mgr rm", "{cli} mgr list"]
+hook = "mgr.rename"
+
+[[command]]
+name = "check"
+group = "mgr"
+description = "重新验证已注册项的源是否可达（无 alias 时交互选单个/全部）"
+examples = ["{cli} mgr check tsc", "{cli} mgr check   # TTY 下选单个/全部"]
+related = ["{cli} mgr add", "{cli} mgr list"]
+hook = "mgr.check"
+
+[[command]]
+name = "export"
+group = "mgr"
+description = "将注册表导出为 JSON（缺路径时智能默认到 ${REGISTRY_DIR}/exports/registry-{ISO}.json）"
+examples = ["{cli} mgr export", "{cli} mgr export backup.json", "{cli} mgr export --out D:\\backups\\r.json", "{cli} mgr export -   # 强制 stdout"]
+related = ["{cli} mgr import", "{cli} mgr backup", "{cli} mgr config"]
+hook = "mgr.export"
+
+[[command]]
+name = "import"
+group = "mgr"
+description = "从文件或 stdin 导入注册表 JSON（缺来源时交互问；跳过后问是否切换 --merge）"
+examples = ["{cli} mgr import registry.json", "cat r.json | {cli} mgr import --strict", "{cli} mgr import   # TTY 下选 stdin/文件"]
+related = ["{cli} mgr export", "{cli} mgr backup"]
+hook = "mgr.import"
+
+[[command]]
+name = "backup"
+group = "mgr"
+description = "将当前 registry 打包成 zip（可选包含本地源）"
+examples = ["{cli} mgr backup backup.zip", "{cli} mgr backup backup.zip --include-local", "{cli} mgr backup backup.zip --include-local --yes"]
+related = ["{cli} mgr restore", "{cli} mgr export"]
+hook = "mgr.backup"
+
+[[command]]
+name = "restore"
+group = "mgr"
+description = "从 zip 还原 registry（默认 skip；--merge 覆盖 / --replace 清空重建）"
+examples = ["{cli} mgr restore backup.zip", "{cli} mgr restore backup.zip --dry-run", "{cli} mgr restore backup.zip --merge", "{cli} mgr restore backup.zip --replace"]
+related = ["{cli} mgr backup", "{cli} mgr import"]
+hook = "mgr.restore"
+
+[[command]]
+name = "config"
+group = "mgr"
+description = "查看或初始化 registry 位置（path / init --dir <path>）"
+examples = ["{cli} mgr config path", "{cli} mgr config init --dir D:\\dev\\my-registry", "{cli} mgr config init   # TTY 下问目录"]
+related = ["{cli} mgr export", "{cli} mgr import"]
+hook = "mgr.config"
+
+[[command]]
+name = "cname"
+group = "mgr"
+description = "查看或设置 jc 命令的别名（如 bb）"
+examples = ["{cli} mgr cname", "{cli} mgr cname bb", "{cli} mgr cname set bb", "{cli} mgr cname reset"]
+related = ["{cli} mgr config"]
+hook = "mgr.cname"
+
+# ===== happy（1 条 L2 → 阶段 4b 提炼为 Capability）=====
+[[command]]
+name = "x"
+group = "happy"
+description = "停止所有 Happy 进程"
+examples = ["{cli} happy x"]
+hook = "happy.stop"

@@ -114,6 +114,9 @@ async function actionInit(targetDir: string | undefined): Promise<void> {
   void ensureRegistryDir
 }
 
+// 暴露给 export.ts 用，避免它重复实现时间戳格式化。
+export { safeIsoStamp }
+
 async function executeConfig(args: string[]): Promise<void> {
 
   const parsed = parseArgs(args)
@@ -124,23 +127,14 @@ async function executeConfig(args: string[]): Promise<void> {
   }
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class ConfigCommand extends Command {
-  name = "config"
-  description = "查看或初始化 registry 位置（path / init --dir <path>）"
-  examples = [`${this.bin} mgr config path`, `${this.bin} mgr config init --dir D:\\dev\\my-registry`, `${this.bin} mgr config init   # TTY 下问目录`]
-  related = [`${this.bin} mgr export`, `${this.bin} mgr import`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeConfig(args)
-  }
+export const mgrConfigCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeConfig(args),
 }
 
-export const commandDef = new ConfigCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrConfigCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }
-
-// 暴露给 export.ts 用，避免它重复实现时间戳格式化。
-export { safeIsoStamp }

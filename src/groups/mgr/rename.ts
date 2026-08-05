@@ -53,20 +53,14 @@ async function executeRename(args: string[]): Promise<void> {
   console.log(`已改名: ${old} -> ${next}`)
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class RenameCommand extends Command {
-  name = "rename"
-  description = "修改已注册项的别名（需确认；缺参时交互填入）"
-  examples = [`${this.bin} mgr rename tsc tscc`, `${this.bin} mgr rename   # TTY 下逐步问`]
-  related = [`${this.bin} mgr rm`, `${this.bin} mgr list`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeRename(args)
-  }
+export const mgrRenameCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeRename(args),
 }
 
-export const commandDef = new RenameCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrRenameCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

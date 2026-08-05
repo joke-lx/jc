@@ -60,12 +60,14 @@ function printTopLevelHelp(): void {
 // It strips nothing (slice is done by the caller), then handles the
 // three top-level shortcuts and delegates the rest to `dispatch`.
 //
-// `dispatch` is the internal recursive engine. The three "argv = [...]
-// + return route(argv)" call sites below used to recurse through the
-// public `route`; that worked but reassigned a parameter and conflated
-// the public contract with the internal rewrite step. Pulling them
-// into `dispatch(argv)` makes the data flow explicit: each rewrite
-// produces a new argv that loops back into the same engine.
+// `routeDispatch` is the internal recursive engine (NOT the core
+// dispatch from ../core/dispatch.js — that one dispatches a TOML
+// command record). The three "argv = [...] + return route(argv)" call
+// sites below used to recurse through the public `route`; that worked
+// but reassigned a parameter and conflated the public contract with
+// the internal rewrite step. Pulling them into `routeDispatch(argv)`
+// makes the data flow explicit: each rewrite produces a new argv that
+// loops back into the same engine.
 export async function route(argv: string[]): Promise<void> {
   // Top-level help shortcuts: `jc l` and `jc ?` print the same listing as bare `jc`.
   // Group resolution (below) always wins, so `jc m l` etc. are unaffected.
@@ -73,15 +75,15 @@ export async function route(argv: string[]): Promise<void> {
     printTopLevelHelp()
     return
   }
-  return dispatch(argv)
+  return routeDispatch(argv)
 }
 
 // The single recursive dispatch point. `readonly string[]` because
 // `argv` is never mutated; rewrites always allocate a fresh array.
-async function dispatch(argv: readonly string[]): Promise<void> {
+async function routeDispatch(argv: readonly string[]): Promise<void> {
   // Shortcut: `jc r <alias> [args...]` is sugar for `jc mgr run <alias> [args...]`.
   if (argv.length >= 2 && argv[0] === 'r') {
-    return dispatch(['mgr', 'run', ...argv.slice(1)])
+    return routeDispatch(["mgr", "run", ...argv.slice(1)])
   }
 
   const parsed = parseArgs([...argv])
@@ -96,7 +98,7 @@ async function dispatch(argv: readonly string[]): Promise<void> {
     // mgr alias. If so, dispatch as `mgr run <alias> [args...]`. Group name (above)
     // always takes precedence, so this fallback only fires for plain `jc <alias>`.
     if (argv.length >= 1 && getItem(parsed.group.toLowerCase())) {
-      return dispatch(['mgr', 'run', ...argv])
+      return routeDispatch(["mgr", "run", ...argv])
     }
     console.error(`错误: 未知命令: ${parsed.group}`)
     process.exit(1)
@@ -161,7 +163,7 @@ async function dispatch(argv: readonly string[]): Promise<void> {
   // mgr command but is a registered alias, treat the whole argv as `mgr run <rest>`.
   // Only enabled for mgr so other groups keep their strict "未知命令" error contract.
   if (group === mgrGroup && getItem(parsed.command.toLowerCase())) {
-    return dispatch(['mgr', 'run', parsed.command, ...parsed.args])
+    return routeDispatch(["mgr", "run", parsed.command, ...parsed.args])
   }
 
   console.error(`错误: 未知命令: ${parsed.group} ${parsed.command}`)

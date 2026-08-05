@@ -59,28 +59,22 @@ async function executeInstall(args: string[]): Promise<void> {
     process.exit(1)
   }
 
-  // 委托给 add handler，等价于 `add <kind> --install "<cmd>" --bin <bin> --alias <alias> [--desc <desc>]`。
+  // 委托给 add Capability，等价于 `add <kind> --install "<cmd>" --bin <bin> --alias <alias> [--desc <desc>]`。
   // 这样不需要重写 install/find-bin 逻辑，所有修复自动跟随 add。
-  const { handler: addHandler } = await import('./add.js')
+  const { mgrAddCap } = await import('./add.js')
   const aliased: string[] = [p.kind, '--install', p.cmd, '--bin', p.bin, '--alias', p.alias]
   if (p.desc) aliased.push('--desc', p.desc)
-  await addHandler(aliased)
+  await mgrAddCap.run(null, aliased, { dryRun: false, confirm: async () => true, audit: () => {} })
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class InstallCommand extends Command {
-  name = "install"
-  description = "安装一个外部工具并注册为 alias（先跑 --cmd，再 which --bin）"
-  examples = [`${this.bin} mgr install --cmd "uv tool install <pkg>" --bin <exec> --alias <alias>`, `${this.bin} mgr install --cmd "npm install -g <pkg>" --bin <exec> --alias <alias> --kind npm`]
-  related = [`${this.bin} mgr add`, `${this.bin} mgr list`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeInstall(args)
-  }
+export const mgrInstallCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeInstall(args),
 }
 
-export const commandDef = new InstallCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrInstallCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

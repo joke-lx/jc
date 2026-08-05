@@ -12,19 +12,9 @@ async function executeStop(_args: string[]): Promise<void> {
   console.log('Happy 进程已停止')
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class StopCommand extends Command {
-  name = "x"
-  description = "停止所有 Happy 进程"
-  examples = [`${this.bin} happy x`]
-
-  async handler(_args: string[]): Promise<void> {
-    return executeStop(_args)
-  }
-}
-
-export const commandDef = new StopCommand()
-
-export async function handler(_args: string[]): Promise<void> {
-  return commandDef.handler(_args)
+export const happyStopCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeStop(args),
 }

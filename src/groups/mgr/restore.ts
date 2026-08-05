@@ -238,20 +238,14 @@ async function executeRestore(args: string[]): Promise<void> {
   }
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class RestoreCommand extends Command {
-  name = "restore"
-  description = "从 zip 还原 registry（默认 skip；--merge 覆盖 / --replace 清空重建）"
-  examples = [`${this.bin} mgr restore backup.zip`, `${this.bin} mgr restore backup.zip --dry-run`, `${this.bin} mgr restore backup.zip --merge`, `${this.bin} mgr restore backup.zip --replace`]
-  related = [`${this.bin} mgr backup`, `${this.bin} mgr import`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeRestore(args)
-  }
+export const mgrRestoreCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeRestore(args),
 }
 
-export const commandDef = new RestoreCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrRestoreCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

@@ -30,16 +30,18 @@ describe('route', () => {
   })
 
   it('rewrites "r <alias> [args...]" into the mgr run command', async () => {
-    // Capture the mgr run handler invocation without spawning a real process.
+    // Capture the mgr run capability invocation without spawning a real process.
     const mgr = await import('../../src/groups/mgr/index.js')
     const runCmd = mgr.mgrGroup.commands.find(c => c.name === 'run')
     expect(runCmd).toBeDefined()
     if (!runCmd) return
-    const spy = vi.spyOn(runCmd, 'handler').mockResolvedValue()
+    const { mgrRunCap } = await import('../../src/groups/mgr/run.js')
+    const spy = vi.spyOn(mgrRunCap, 'run').mockResolvedValue()
     try {
       await route(['r', 'tsc', '--version'])
       expect(spy).toHaveBeenCalledTimes(1)
-      expect(spy).toHaveBeenCalledWith(['tsc', '--version'])
+      // dispatch 传给 cap.run 的 args 是解析后的 argv
+      expect(spy.mock.calls[0]![1]).toEqual(['tsc', '--version'])
     } finally {
       spy.mockRestore()
     }
@@ -60,7 +62,8 @@ describe('route', () => {
     const mgr = await import('../../src/groups/mgr/index.js')
     const cname = mgr.mgrGroup.commands.find(c => c.name === 'cname')
     expect(cname).toBeDefined()
-    expect(typeof cname?.handler).toBe('function')
+    // TOMLCommand 形态：有 hook 而非 handler
+    expect((cname as any)?.hook).toBe('mgr.cname')
     // cname 不应暴露为 group alias（避免与已注册 tool alias 冲突）
     expect(mgr.mgrGroup.alias).toBe('m')
   })

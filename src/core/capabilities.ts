@@ -36,6 +36,20 @@ import {
 import { svcListCap, svcStartCap, svcStopCap, svcRestartCap, svcDelayedCap } from './caps/svc.js'
 import { regQueryCap, regSetCap, regDelCap, regFindCap } from './caps/reg.js'
 import { userWhoCap, userListCap, userAdminCap, userRunasCap } from './caps/user.js'
+import { mgrAddCap } from '../groups/mgr/add.js'
+import { mgrBackupCap } from '../groups/mgr/backup.js'
+import { mgrCheckCap } from '../groups/mgr/check.js'
+import { mgrCnameCap } from '../groups/mgr/cname.js'
+import { mgrConfigCap } from '../groups/mgr/config.js'
+import { mgrExportCap } from '../groups/mgr/export.js'
+import { mgrImportCap } from '../groups/mgr/import.js'
+import { mgrInstallCap } from '../groups/mgr/install.js'
+import { mgrListCap } from '../groups/mgr/list.js'
+import { mgrRenameCap } from '../groups/mgr/rename.js'
+import { mgrRestoreCap } from '../groups/mgr/restore.js'
+import { mgrRmCap } from '../groups/mgr/rm.js'
+import { mgrRunCap } from '../groups/mgr/run.js'
+import { happyStopCap } from '../groups/happy/stop.js'
 
 export interface Capability<C = unknown> {
   // 加载期校验 + 定型。raw 是 TOML 里 with 字段的原始值。
@@ -203,6 +217,22 @@ export const capabilities: Record<string, Capability> = {
   'user.list': userListCap,
   'user.admin': userAdminCap,
   'user.runas': userRunasCap,
+  // mgr 域
+  'mgr.add': mgrAddCap,
+  'mgr.backup': mgrBackupCap,
+  'mgr.check': mgrCheckCap,
+  'mgr.cname': mgrCnameCap,
+  'mgr.config': mgrConfigCap,
+  'mgr.export': mgrExportCap,
+  'mgr.import': mgrImportCap,
+  'mgr.install': mgrInstallCap,
+  'mgr.list': mgrListCap,
+  'mgr.rename': mgrRenameCap,
+  'mgr.restore': mgrRestoreCap,
+  'mgr.rm': mgrRmCap,
+  'mgr.run': mgrRunCap,
+  // happy 域
+  'happy.stop': happyStopCap,
 }
 
 export function getCapability(hook: string): Capability {

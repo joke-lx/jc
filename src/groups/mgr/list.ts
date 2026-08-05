@@ -10,20 +10,14 @@ async function executeList(_args: string[]): Promise<void> {
   console.table(items.map(i => ({ alias: i.alias, kind: i.kind, desc: i.desc, exec: i.exec })))
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class ListCommand extends Command {
-  name = "list"
-  description = "列出已注册的项"
-  examples = [`${this.bin} mgr list`]
-  related = [`${this.bin} mgr add`, `${this.bin} mgr rm`]
-
-  async handler(_args: string[]): Promise<void> {
-    return executeList(_args)
-  }
+export const mgrListCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeList(args),
 }
 
-export const commandDef = new ListCommand()
-
-export async function handler(_args: string[]): Promise<void> {
-  return commandDef.handler(_args)
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
+export async function handler(args: string[]): Promise<void> {
+  return mgrListCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

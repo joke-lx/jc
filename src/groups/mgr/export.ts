@@ -118,20 +118,14 @@ async function executeExport(args: string[]): Promise<void> {
   }
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class ExportCommand extends Command {
-  name = "export"
-  description = "将注册表导出为 JSON（缺路径时智能默认到 ${REGISTRY_DIR}/exports/registry-{ISO}.json）"
-  examples = [`${this.bin} mgr export`, `${this.bin} mgr export backup.json`, `${this.bin} mgr export --out D:\\backups\\r.json`, `${this.bin} mgr export -   # 强制 stdout`]
-  related = [`${this.bin} mgr import`, `${this.bin} mgr backup`, `${this.bin} mgr config`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeExport(args)
-  }
+export const mgrExportCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeExport(args),
 }
 
-export const commandDef = new ExportCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrExportCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }

@@ -152,20 +152,14 @@ async function executeBackup(args: string[]): Promise<void> {
   console.log(success(`已备份: ${parsed.zipPath}（${manifest.items.length} 项，本地源 ${localCount} 个）`))
 
 }
+import type { Capability } from '../../core/capabilities.js'
 
-export class BackupCommand extends Command {
-  name = "backup"
-  description = "将当前 registry 打包成 zip（可选包含本地源）"
-  examples = [`${this.bin} mgr backup backup.zip`, `${this.bin} mgr backup backup.zip --include-local`, `${this.bin} mgr backup backup.zip --include-local --yes`]
-  related = [`${this.bin} mgr restore`, `${this.bin} mgr export`]
-
-  async handler(args: string[]): Promise<void> {
-    return executeBackup(args)
-  }
+export const mgrBackupCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeBackup(args),
 }
 
-export const commandDef = new BackupCommand()
-
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
 export async function handler(args: string[]): Promise<void> {
-  return commandDef.handler(args)
+  return mgrBackupCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
 }
