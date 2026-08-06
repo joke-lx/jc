@@ -1032,3 +1032,59 @@ group = "happy"
 description = "停止所有 Happy 进程"
 examples = ["{cli} happy x"]
 hook = "happy.stop"
+
+# ===== w 组展示分组（[[category]]）=====
+[[category]]
+name = "proc"
+group = "w"
+description = "进程"
+
+[[category]]
+name = "sys"
+group = "w"
+description = "系统信息"
+
+[[category]]
+name = "net"
+group = "w"
+description = "网络"
+
+[[category]]
+name = "file"
+group = "w"
+description = "文件/目录"
+
+[[category]]
+name = "svc"
+group = "w"
+description = "服务"
+
+[[category]]
+name = "pwr"
+group = "w"
+description = "电源"
+
+[[category]]
+name = "reg"
+group = "w"
+description = "注册表"
+
+[[category]]
+name = "task"
+group = "w"
+description = "计划任务"
+
+[[category]]
+name = "tools"
+group = "w"
+description = "系统工具"
+
+[[category]]
+name = "user"
+group = "w"
+description = "用户"
+
+[[category]]
+name = "wsl"
+group = "w"
+description = "WSL/Docker"

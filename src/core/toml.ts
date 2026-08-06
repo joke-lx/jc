@@ -8,7 +8,7 @@
 //    （= mgr doctor 的检查点），配置错误在启动时暴露，不是执行到那条命令才炸。
 import { parse } from 'smol-toml'
 import { getCapability } from './capabilities.js'
-import type { TOMLCommand } from './types.js'
+import type { TOMLCommand, TOMLCategory } from './types.js'
 
 // 用 `?raw` 把 builtin.toml 内容作为字符串导入。
 // - tsup 构建：esbuild 原生支持 `?raw`（loader: { '.toml': 'text' } 已配）。
@@ -45,7 +45,33 @@ export function parseBuiltinCommands(raw: string): TOMLCommand[] {
 }
 
 // 加载 builtin.toml 内容（由 tsup 内联）并返回校验后的命令列表。
-// 阶段 3 之前 L1=0；阶段 3 填充 ~40 条；阶段 5 用户配置会与 builtin 合并。
 export function loadBuiltinCommands(): TOMLCommand[] {
   return parseBuiltinCommands(builtinText)
+}
+
+// 从 TOML 文档里提取 [[category]] 数组并校验。
+// smol-toml 把 `[[category]]` 解析成 doc.category（数组）。
+export function parseBuiltinCategories(raw: string): TOMLCategory[] {
+  let doc: Record<string, unknown>
+  try {
+    doc = parse(raw) as Record<string, unknown>
+  } catch (e) {
+    throw new Error(`builtin.toml 解析失败: ${(e as Error).message}`)
+  }
+  const cats = Array.isArray(doc.category) ? doc.category : []
+  const result: TOMLCategory[] = []
+  for (const c of cats) {
+    if (!c || typeof c !== 'object') throw new Error(`[[category]] 项必须是对象: ${JSON.stringify(c)}`)
+    const cat = c as TOMLCategory
+    if (!cat.name || typeof cat.name !== 'string') throw new Error(`[[category]] 缺 name`)
+    if (!cat.group || typeof cat.group !== 'string') throw new Error(`[[category]] ${cat.name} 缺 group`)
+    if (typeof cat.description !== 'string') throw new Error(`[[category]] ${cat.name} 缺 description`)
+    result.push(cat)
+  }
+  return result
+}
+
+// 加载 builtin.toml 的展示分组。
+export function loadBuiltinCategories(): TOMLCategory[] {
+  return parseBuiltinCategories(builtinText)
 }

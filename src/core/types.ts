@@ -15,6 +15,14 @@ export interface Param {
   required?: boolean
 }
 
+// w 组的展示分组（[[category]] 记录）。命令通过 command.category 指向它。
+export interface TOMLCategory {
+  name: string
+  // 所属 group（当前只有 w 用 category 分组）。
+  group: string
+  description: string
+}
+
 export interface TOMLCommand {
   // 必填：命令名 + 所属 group + 一句话描述。
   name: string
