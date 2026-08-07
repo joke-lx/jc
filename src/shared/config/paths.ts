@@ -32,3 +32,25 @@ export function getCliConfigPath(): string {
 export function ensureCliConfigDir(): void {
   mkdirSync(dirname(getCliConfigPath()), { recursive: true })
 }
+
+// builtin.toml 路径——用户可改的声明式命令注册表。优先级同其他 config：
+//   1. JC_BUILTIN_TOML_PATH —— 用户显式指定
+//   2. XDG_CONFIG_HOME / APPDATA
+// 包内 default 嵌在 bundle（src/core/builtin.toml 的 ?raw 字符串），运行时优先读盘，
+// 无则 fallback 嵌入式。
+export function getBuiltinConfigPath(): string {
+  const explicit = process.env.JC_BUILTIN_TOML_PATH
+  if (explicit) return explicit
+  const xdg = process.env.XDG_CONFIG_HOME
+  if (xdg) return join(xdg, META.dataDirName, 'builtin.toml')
+  if (process.platform === 'win32') {
+    const base = process.env.APPDATA || join(process.env.USERPROFILE || '', 'AppData', 'Roaming')
+    return join(base, META.dataDirName, 'builtin.toml')
+  }
+  const base = join(process.env.HOME || '', '.config')
+  return join(base, META.dataDirName, 'builtin.toml')
+}
+
+export function ensureBuiltinConfigDir(): void {
+  mkdirSync(dirname(getBuiltinConfigPath()), { recursive: true })
+}

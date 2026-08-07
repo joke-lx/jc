@@ -7,7 +7,9 @@
 // 3. 对每条 [[command]] 跑 capabilities[hook].parse(with) —— 加载期全量校验
 //    （= mgr doctor 的检查点），配置错误在启动时暴露，不是执行到那条命令才炸。
 import { parse } from 'smol-toml'
+import { existsSync, readFileSync } from 'fs'
 import { getCapability } from './capabilities.js'
+import { getBuiltinConfigPath, ensureBuiltinConfigDir } from '../shared/config/paths.js'
 import type { TOMLCommand, TOMLCategory } from './types.js'
 
 // 用 `?raw` 把 builtin.toml 内容作为字符串导入。
@@ -44,8 +46,19 @@ export function parseBuiltinCommands(raw: string): TOMLCommand[] {
   return result
 }
 
-// 加载 builtin.toml 内容（由 tsup 内联）并返回校验后的命令列表。
+// 加载 builtin.toml：优先读用户盘（%APPDATA%\jc\builtin.toml 或 $XDG_CONFIG_HOME/jc/），
+// 无则 fallback 嵌入式默认（src/core/builtin.toml 由 tsup/vitest ?raw 打包）。
+// 用户可改盘文件以扩展 / 覆盖命令；postinstall 阶段把默认拷到盘上。
+// 盘文件存在但解析失败 → log 警告 + fallback 嵌入（不阻断启动）。
 export function loadBuiltinCommands(): TOMLCommand[] {
+  const p = getBuiltinConfigPath()
+  if (existsSync(p)) {
+    try {
+      return parseBuiltinCommands(readFileSync(p, 'utf-8'))
+    } catch (e) {
+      console.warn(`[jc] 内置 builtin.toml 解析失败 (${p}): ${(e.message as Error).message}，fallback 嵌入式默认`)
+    }
+  }
   return parseBuiltinCommands(builtinText)
 }
 
@@ -71,7 +84,16 @@ export function parseBuiltinCategories(raw: string): TOMLCategory[] {
   return result
 }
 
-// 加载 builtin.toml 的展示分组。
+// 加载 builtin.toml 的展示分组：优先读用户盘，无则 fallback 嵌入式默认。
+// 盘文件存在但解析失败 → log 警告 + fallback（不阻断启动）。
 export function loadBuiltinCategories(): TOMLCategory[] {
+  const p = getBuiltinConfigPath()
+  if (existsSync(p)) {
+    try {
+      return parseBuiltinCategories(readFileSync(p, 'utf-8'))
+    } catch (e) {
+      console.warn(`[jc] 内置 builtin.toml 解析失败 (${p}): ${(e as Error).message}，fallback 嵌入式默认`)
+    }
+  }
   return parseBuiltinCategories(builtinText)
 }

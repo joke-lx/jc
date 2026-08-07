@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "build": "tsup",
+    "postinstall": "node scripts/install-builtin.cjs",
     "dev": "tsup --watch",
     "test": "vitest run",
     "test:watch": "vitest",
