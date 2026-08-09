@@ -72,7 +72,6 @@ describe('cli output token replacement', () => {
       printCommandHelp({
         name: 'k',
         description: '按 PID 杀进程',
-        handler: async () => {},
         helpText: '用法:\n  {cli} w k <PID>  - 强制结束指定 PID',
         examples: ['{cli} w k 1234'],
         related: ['{cli} w p', '{cli} w pk'],
@@ -95,7 +94,7 @@ describe('cli output token replacement', () => {
 })
 
 describe('metadata guard: no bare jc in command metadata', () => {
-  // 守卫：所有命令 class 的 examples / helpText / related 必须用 {cli} 占位符，
+  // 守卫：所有命令的 examples / helpText / related 必须用 {cli} 占位符，
   // 不能有裸 'jc ' token。漏过 cliText() 的字段会显示字面 {cli}（响亮失败），
   // 这条断言兜底，防止新命令手写 'jc'。
   it('every group command metadata uses {cli}, not bare jc', async () => {

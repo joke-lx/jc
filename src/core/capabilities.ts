@@ -1,8 +1,8 @@
 // src/core/capabilities.ts
 // Capability 接口 + 注册表 + 首批实现。
 //
-// Capability 与 Command 是不同轴的抽象（spec docs/specs/2026-08-04-jc-toml-design.md）：
-// - Command 是声明（metadata），未来被 TOML 记录取代。
+// Capability 与命令是不同轴的抽象（spec docs/specs/2026-08-04-jc-toml-design.md）：
+// - 命令是声明（metadata，在 builtin.toml），执行逻辑指向 hook（能力名）。
 // - Capability 是算法（唯一的副作用边界），长期存在。
 //
 // 本文件是"能力域"注册表：hook 名 → 实现。hook 是能力名（spawn / open / proc.kill），
@@ -50,6 +50,11 @@ import { mgrRestoreCap } from '../groups/mgr/restore.js'
 import { mgrRmCap } from '../groups/mgr/rm.js'
 import { mgrRunCap } from '../groups/mgr/run.js'
 import { happyStopCap } from '../groups/happy/stop.js'
+import { wsAddCap } from '../groups/ws/add.js'
+import { wsListCap } from '../groups/ws/list.js'
+import { wsRmCap } from '../groups/ws/rm.js'
+import { wsEditCap } from '../groups/ws/edit.js'
+import { wsCodeCap } from '../groups/ws/code.js'
 
 export interface Capability<C = unknown> {
   // 加载期校验 + 定型。raw 是 TOML 里 with 字段的原始值。
@@ -143,12 +148,46 @@ const openCap: Capability<OpenCfg> = {
   },
 }
 
+// sh：执行一条 shell 命令行（子进程，进程隔离）。
+// 是 spawn 的糖——cmd 是整条命令行（可含管道/重定向/多命令），不走 bin+args 结构。
+// 覆盖用户的"内联逻辑"场景：业务逻辑直接写在 TOML 的 with.cmd，无需单独脚本文件。
+// 为什么子进程而非 eval/vm（spec L3 决策记录）：进程隔离 = 等价于跑用户自己的脚本，
+// 碰不到 jc 内部 API / Ctx，保留 dispatch 门禁；eval 会旁路全部门禁且 ESM 下无 require。
+//
+// 参数绑定：{{@rest}} 占位替换成剩余 argv；cmd 不含 {{@rest}} 时剩余 argv 追加到行尾。
+// 只支持 {{@rest}}，不支持命名参数 {{name}}（那是 spawn 的 with.args 的职责）。
+interface ShCfg { cmd: string }
+
+// 纯函数：把 args 展开进 cmd。可测，不依赖 spawn。
+export function expandShCmd(cmd: string, args: string[]): string {
+  const rest = args.join(' ')
+  return cmd.includes('{{@rest}}')
+    ? cmd.replaceAll('{{@rest}}', rest)
+    : rest ? `${cmd} ${rest}` : cmd
+}
+
+const shCap: Capability<ShCfg> = {
+  parse(raw) {
+    const o = assertObject(raw)
+    return { cmd: assertString(o.cmd, 'cmd') }
+  },
+  run(cfg, args) {
+    const cmd = expandShCmd(cfg.cmd, args)
+    return new Promise<void>((resolve, reject) => {
+      const child = spawn(cmd, [], { stdio: 'inherit', shell: true, windowsHide: true })
+      child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`exit ${code}`)))
+      child.on('error', reject)
+    })
+  },
+}
+
 // ---- 注册表 ----
 
 // hook 名 → Capability。新能力在此注册一行。
 export const capabilities: Record<string, Capability> = {
   spawn: spawnCap,
   open: openCap,
+  sh: shCap,
   // proc 域
   'proc.port': procPortCap,
   'proc.portkill': procPortkillCap,
@@ -233,6 +272,12 @@ export const capabilities: Record<string, Capability> = {
   'mgr.run': mgrRunCap,
   // happy 域
   'happy.stop': happyStopCap,
+  // ws 域
+  'ws.add': wsAddCap,
+  'ws.list': wsListCap,
+  'ws.rm': wsRmCap,
+  'ws.edit': wsEditCap,
+  'ws.code': wsCodeCap,
 }
 
 export function getCapability(hook: string): Capability {

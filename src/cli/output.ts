@@ -1,5 +1,6 @@
 import chalk from 'chalk'
-import type { Command, Category, Group } from './types.js'
+import type { Category, Group } from './types.js'
+import type { TOMLCommand } from '../core/types.js'
 import { getCliNameInfo } from '../shared/config/store.js'
 import { CLI_TOKEN } from '../shared/meta.js'
 
@@ -32,7 +33,7 @@ export function printHeader(title: string): void {
   console.log(`===== ${chalk.yellow(title)} =====`)
 }
 
-export function printCommands(commands: Command[]): void {
+export function printCommands(commands: TOMLCommand[]): void {
   for (const cmd of commands) {
     console.log(
       `  ${getStyledCliName()} ${chalk.yellow(padEnd(cmd.name, 14))} ${cmd.description}`
@@ -40,7 +41,7 @@ export function printCommands(commands: Command[]): void {
   }
 }
 
-export function printCommandHelp(cmd: Command, group: string, category?: string): void {
+export function printCommandHelp(cmd: TOMLCommand, group: string, category?: string): void {
   const tag = category ? `  [${category}]` : ''
   console.log(`${chalk.yellow(`[${getCliNameInfo().name} ${group} ${cmd.name}]`)} ${cmd.description} ${chalk.blue(tag)}`)
   console.log()

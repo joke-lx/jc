@@ -4,10 +4,9 @@
 // 这是"命令注册表"的真相来源：builtin.toml 里的 [[command]] 记录长什么样、
 // dispatch 怎么消费、Capability 的 run 拿到的 Ctx 是什么，全部以这个文件为准。
 //
-// 与 src/cli/types.ts 的 Command 的关系：
-// - Command 是当前 class 形态（阶段 3-4 会消亡）。
-// - TOMLCommand 是未来声明式形态，metadata 进 TOML，执行逻辑指向 Capability。
-// 两者暂时并存（阶段 3-4 过渡期），最终 TOMLCommand 取代 Command 的 metadata 部分。
+// 与 src/cli/types.ts 的关系：
+// - TOMLCommand 是命令注册表的唯一条目形态（Command class 已在阶段 4 后删除）。
+// - cli/types.ts 的 Group / Category 直接消费 TOMLCommand[]。
 
 export interface Param {
   name: string
@@ -54,6 +53,23 @@ export interface TOMLCommand {
   // danger 确认的定制文案（可选）。缺省用 dispatch 的默认 "确认执行 X?"。
   // 用于 mgr rm/rename、w file rm 等需要保留原定制文案的危险命令。
   confirmText?: string
+  // REPL/selector 专用提示：执行前需从 registry 选一个已注册 alias，注入为 args[0]。
+  // 仅 REPL+TTY 路径消费；dispatch / 非交互 CLI 完全忽略——mgr handlers 仍保留
+  // 各自的缺参 prompt 回退（直接敲 `jc mgr rename` 仍走原交互）。
+  registryAliasRequired?: boolean
+  // REPL/selector 专用：离散子选项选择器（如 mgr config 的 path / init）。
+  // 选中命令后用 promptChoice 让用户选一个选项，其 value 注入 argv 首位；
+  // 后续参数（如 init 的 --dir）交给 handler 现有的缺参交互。仅 REPL+TTY 消费。
+  argChoices?: ArgChoice[]
+}
+
+// 命令的交互子选项：value 注入 argv，label 显示给用户。
+export interface ArgChoice {
+  value: string
+  label: string
+  // 可选：选中该项后用 prompt() 问一个参数，追加到 argv（如 cname set 的新名字）。
+  // 没有 argPrompt 的选项（如 config path）直接以 value 执行。
+  argPrompt?: string
 }
 
 // dispatch 的上下文：Capability.run 唯一能接触的外部契约。

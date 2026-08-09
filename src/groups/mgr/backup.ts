@@ -40,12 +40,26 @@ function parseArgs(args: string[]): ParsedArgs | null {
 }
 
 // 把 exec 字符串里"实际指向的本机文件"拆出来。
-// 复用 base.ts localPath 的同一规则：python <path> 取第二个 token，否则第一个。
+// 复用 base.ts localPath 的同一规则：已知解释器前缀（python/python3/py/node/npx）
+// 取后面整段，其余情况整个 exec 就是路径（exe 无前缀，含空格也整体返回）。
 // 不引 base.ts 的 protected 方法：跨类继承耦合，反而难测。
+//
+// 为什么不用 split(/\s+/)：会破坏含空格的 Windows 路径（如 GOBIN 在
+// "C:\Users\first last\go\bin\" 时 exec="...\go\bin\gopls.exe" 被切成两段，
+// preflight 检查截断错误路径，--include-local 找不到文件就跳过)。
 function localPathOf(exec: string): string {
-  const tokens = exec.split(/\s+/)
-  return tokens[0] === 'python' && tokens[1] ? tokens[1] : tokens[0]
+  const sp = exec.indexOf(' ')
+  if (sp > 0) {
+    const first = exec.slice(0, sp)
+    if (INTERP_PREFIXES.has(first)) {
+      if (first === 'npx') return first // npx -p <pkg> <bin>：返回 npx 本身
+      return exec.slice(sp + 1).trim() // python <path...>：返回 path 整段
+    }
+  }
+  return exec
 }
+
+const INTERP_PREFIXES = new Set(['python', 'python3', 'py', 'node', 'npx'])
 
 // 询问用户 y/N。默认 N（拒绝），符合"严格 opt-in"原则。
 function askYesNo(question: string): Promise<boolean> {

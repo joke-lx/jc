@@ -10,12 +10,14 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && npm run sync:builtin",
+    "build:dist": "tsup",
+    "sync:builtin": "node scripts/install-builtin.cjs",
     "postinstall": "node scripts/install-builtin.cjs",
     "dev": "tsup --watch",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "npm run build:dist",
     "jc": "node dist/index.js",
     "jc:dev": "tsup --watch & node dist/index.js",
     "jc:watch": "node --watch dist/index.js",

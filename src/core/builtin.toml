@@ -109,6 +109,7 @@ description = "任务管理器"
 examples = ["{cli} w taskmgr"]
 hook = "open"
 with = { target = "taskmgr" }
+platform = ["win32"]
 
 [[command]]
 name = "resmon"
@@ -118,6 +119,7 @@ description = "资源监视器"
 examples = ["{cli} w resmon"]
 hook = "open"
 with = { target = "resmon" }
+platform = ["win32"]
 
 [[command]]
 name = "perfmon"
@@ -127,6 +129,7 @@ description = "性能监视器"
 examples = ["{cli} w perfmon"]
 hook = "open"
 with = { target = "perfmon /report" }
+platform = ["win32"]
 
 [[command]]
 name = "eventvwr"
@@ -136,6 +139,7 @@ description = "事件查看器"
 examples = ["{cli} w eventvwr"]
 hook = "open"
 with = { target = "eventvwr.msc" }
+platform = ["win32"]
 
 [[command]]
 name = "devmgmt"
@@ -145,6 +149,7 @@ description = "设备管理器"
 examples = ["{cli} w devmgmt"]
 hook = "open"
 with = { target = "devmgmt.msc" }
+platform = ["win32"]
 
 [[command]]
 name = "diskmgmt"
@@ -154,6 +159,7 @@ description = "磁盘管理"
 examples = ["{cli} w diskmgmt"]
 hook = "open"
 with = { target = "diskmgmt.msc" }
+platform = ["win32"]
 
 [[command]]
 name = "msconfig"
@@ -163,6 +169,7 @@ description = "系统配置"
 examples = ["{cli} w msconfig"]
 hook = "open"
 with = { target = "msconfig" }
+platform = ["win32"]
 
 [[command]]
 name = "reged"
@@ -172,6 +179,7 @@ description = "注册表编辑器"
 examples = ["{cli} w reged"]
 hook = "open"
 with = { target = "regedit" }
+platform = ["win32"]
 
 [[command]]
 name = "gpedit"
@@ -181,6 +189,7 @@ description = "组策略编辑器"
 examples = ["{cli} w gpedit"]
 hook = "open"
 with = { target = "gpedit.msc" }
+platform = ["win32"]
 
 [[command]]
 name = "control"
@@ -190,6 +199,7 @@ description = "控制面板"
 examples = ["{cli} w control"]
 hook = "open"
 with = { target = "control" }
+platform = ["win32"]
 
 [[command]]
 name = "services"
@@ -199,6 +209,7 @@ description = "服务管理器"
 examples = ["{cli} w services"]
 hook = "open"
 with = { target = "services.msc" }
+platform = ["win32"]
 
 [[command]]
 name = "here"
@@ -217,6 +228,7 @@ description = "打开 Windows Terminal"
 examples = ["{cli} w wt"]
 hook = "open"
 with = { target = "wt" }
+platform = ["win32"]
 
 [[command]]
 name = "code"
@@ -539,6 +551,7 @@ description = "电源方案信息"
 examples = ["{cli} w powercfg"]
 related = ["{cli} w bat", "{cli} w sysinfo"]
 hook = "sys.powercfg"
+platform = ["win32"]
 
 # ===== w net（15 条，L2 → 阶段 4a 提炼为 Capability）=====
 [[command]]
@@ -814,6 +827,7 @@ description = "启动服务"
 examples = ["{cli} w svcstart w32time"]
 related = ["{cli} w svc", "{cli} w svcstop"]
 hook = "svc.start"
+platform = ["win32"]
 
 [[command]]
 name = "svcstop"
@@ -823,6 +837,7 @@ description = "停止服务"
 examples = ["{cli} w svcstop w32time"]
 related = ["{cli} w svc", "{cli} w svcstart"]
 hook = "svc.stop"
+platform = ["win32"]
 
 [[command]]
 name = "svcrestart"
@@ -832,6 +847,7 @@ description = "重启服务"
 examples = ["{cli} w svcrestart w32time"]
 related = ["{cli} w svc", "{cli} w svcstart", "{cli} w svcstop"]
 hook = "svc.restart"
+platform = ["win32"]
 
 [[command]]
 name = "svcdelayed"
@@ -841,6 +857,7 @@ description = "设置服务为延迟自启"
 examples = ["{cli} w svcdelayed w32time"]
 related = ["{cli} w svc", "{cli} w svcstart"]
 hook = "svc.delayed"
+platform = ["win32"]
 
 # ===== w reg（4 条，L2 → 阶段 4a 提炼为 Capability，仅 Windows）=====
 [[command]]
@@ -920,14 +937,27 @@ examples = ["{cli} w runas"]
 related = ["{cli} w admin", "{cli} w who"]
 hook = "user.runas"
 
-# ===== mgr（13 条，L2 → 阶段 4b 提炼为 Capability）=====
+# ===== mgr（14 条，L2 → 阶段 4b 提炼为 Capability）=====
 [[command]]
 name = "add"
 group = "mgr"
-description = "注册一个 npm 包 / Python 脚本 / EXE 到统一管理器（支持 --install 模式）"
-examples = ["{cli} mgr add npm typescript --alias tsc", "{cli} mgr add py --install \"uv tool install <pkg>\" --bin <exec> --alias <alias>", "{cli} mgr add npm --install \"npm install -g <pkg>\" --bin <exec> --alias <alias>", "{cli} mgr add   # TTY 下逐步问"]
+description = "注册一个 npm 包 / Python 脚本 / EXE / Go 工具到统一管理器（Go 走 go install）"
+examples = [
+  "{cli} mgr add npm typescript --alias tsc",
+  "{cli} mgr add go golang.org/x/tools/gopls@latest --alias gp",
+  "{cli} mgr add go D:\\path\\to\\local\\proj --alias mytool",
+  "{cli} mgr add py --install \"uv tool install <pkg>\" --bin <exec> --alias <alias>",
+  "{cli} mgr add npm --install \"npm install -g <pkg>\" --bin <exec> --alias <alias>",
+  "{cli} mgr add   # TTY 下逐步问（REPL 先选 kind）",
+]
 related = ["{cli} mgr list", "{cli} mgr run"]
 hook = "mgr.add"
+argChoices = [
+  { value = "npm", label = "npm 包（如 typescript）" },
+  { value = "py",  label = "Python 脚本 / uv tool" },
+  { value = "exe", label = "本地 EXE 路径 / URL" },
+  { value = "go",  label = "Go 工具（go install 到 GOBIN）" },
+]
 
 [[command]]
 name = "install"
@@ -952,6 +982,7 @@ description = "按别名执行已注册的项（缺 alias 时交互选择）"
 examples = ["{cli} mgr run tsc --version", "{cli} mgr run   # TTY 下选 alias"]
 related = ["{cli} mgr add", "{cli} mgr list"]
 hook = "mgr.run"
+registryAliasRequired = true
 
 [[command]]
 name = "rm"
@@ -960,6 +991,7 @@ description = "按别名删除已注册的项（需确认；缺 alias 时交互�
 examples = ["{cli} mgr rm tsc", "{cli} mgr rm   # TTY 下选 alias"]
 related = ["{cli} mgr list", "{cli} mgr rename"]
 hook = "mgr.rm"
+registryAliasRequired = true
 
 [[command]]
 name = "rename"
@@ -968,6 +1000,7 @@ description = "修改已注册项的别名（需确认；缺参时交互填入�
 examples = ["{cli} mgr rename tsc tscc", "{cli} mgr rename   # TTY 下逐步问"]
 related = ["{cli} mgr rm", "{cli} mgr list"]
 hook = "mgr.rename"
+registryAliasRequired = true
 
 [[command]]
 name = "check"
@@ -976,6 +1009,7 @@ description = "重新验证已注册项的源是否可达（无 alias 时交互�
 examples = ["{cli} mgr check tsc", "{cli} mgr check   # TTY 下选单个/全部"]
 related = ["{cli} mgr add", "{cli} mgr list"]
 hook = "mgr.check"
+registryAliasRequired = true
 
 [[command]]
 name = "export"
@@ -1016,6 +1050,10 @@ description = "查看或初始化 registry 位置（path / init --dir <path>）"
 examples = ["{cli} mgr config path", "{cli} mgr config init --dir D:\\dev\\my-registry", "{cli} mgr config init   # TTY 下问目录"]
 related = ["{cli} mgr export", "{cli} mgr import"]
 hook = "mgr.config"
+argChoices = [
+  { value = "path", label = "查看当前 registry 位置" },
+  { value = "init", label = "初始化/修改位置（init --dir）" },
+]
 
 [[command]]
 name = "cname"
@@ -1024,6 +1062,11 @@ description = "查看或设置 jc 命令的别名（如 bb）"
 examples = ["{cli} mgr cname", "{cli} mgr cname bb", "{cli} mgr cname set bb", "{cli} mgr cname reset"]
 related = ["{cli} mgr config"]
 hook = "mgr.cname"
+argChoices = [
+  { value = "get", label = "查看当前 CLI 名" },
+  { value = "set", label = "设置新 CLI 名（如 bb）", argPrompt = "新 CLI 名（如 bb）: " },
+  { value = "reset", label = "恢复默认名" },
+]
 
 # ===== happy（1 条 L2 → 阶段 4b 提炼为 Capability）=====
 [[command]]
@@ -1032,6 +1075,49 @@ group = "happy"
 description = "停止所有 Happy 进程"
 examples = ["{cli} happy x"]
 hook = "happy.stop"
+
+# ===== ws（5 条，workspace 快捷路径）=====
+[[command]]
+name = "add"
+group = "ws"
+description = "注册一个工作区路径到 ws 注册表"
+examples = ["{cli} ws add myproj D:\\code\\myproj", "{cli} ws add docs ~/Documents --desc 个人文档"]
+related = ["{cli} ws ls", "{cli} ws code", "{cli} ws rm", "{cli} ws edit"]
+hook = "ws.add"
+
+[[command]]
+name = "list"
+group = "ws"
+description = "列出已注册的工作区路径"
+examples = ["{cli} ws list", "{cli} ws ls"]
+related = ["{cli} ws add", "{cli} ws code", "{cli} ws rm"]
+hook = "ws.list"
+
+[[command]]
+name = "rm"
+group = "ws"
+description = "按 alias 删除一条工作区路径（需确认；缺 alias 时交互选择）"
+examples = ["{cli} ws rm myproj", "{cli} ws rm"]
+related = ["{cli} ws list", "{cli} ws add", "{cli} ws edit"]
+hook = "ws.rm"
+registryAliasRequired = true
+
+[[command]]
+name = "edit"
+group = "ws"
+description = "修改已注册工作区的 path 或 desc（至少传一个）"
+examples = ["{cli} ws edit myproj --path D:\\new\\path", "{cli} ws edit myproj --desc 新说明", "{cli} ws edit myproj --path D:\\new --desc 同时改"]
+related = ["{cli} ws list", "{cli} ws add", "{cli} ws rm"]
+hook = "ws.edit"
+
+[[command]]
+name = "code"
+group = "ws"
+description = "按 alias 快速打开 VS Code（核心场景：code . 的别名化）"
+examples = ["{cli} ws code myproj", "{cli} ws code"]
+related = ["{cli} ws add", "{cli} ws list", "{cli} ws edit"]
+hook = "ws.code"
+registryAliasRequired = true
 
 # ===== w 组展示分组（[[category]]）=====
 [[category]]

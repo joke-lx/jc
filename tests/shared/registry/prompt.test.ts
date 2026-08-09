@@ -85,6 +85,55 @@ describe('prompt', () => {
     const v = await promptChoice('Pick:', [{ label: 'a', value: 'A' }])
     expect(v).toBeUndefined()
   })
+
+  it('isEof reflects EOF state of the stream', async () => {
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
+    Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true })
+    const { isEof, _resetPromptIO } = await import('../../../src/shared/registry/prompt.js')
+    const stdin = new Readable({ read() {} })
+    const stdout = new Writable({ write(_c, _e, cb) { cb() } })
+    _resetPromptIO(stdin, stdout)
+    expect(isEof()).toBe(false)
+    stdin.push(null)                      // 结束流 → end/close 事件 → buf.eof
+    await new Promise(r => setTimeout(r, 10))
+    expect(isEof()).toBe(true)
+  })
+
+  it('_cancelPrompt resolves pending prompt with CANCEL_SENTINEL and clears stale listeners', async () => {
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
+    Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true })
+    const mod = await import('../../../src/shared/registry/prompt.js')
+    const stdin = new Readable({ read() {} })     // 不 push(null)：prompt 会一直挂起
+    const stdout = new Writable({ write(_c, _e, cb) { cb() } })
+    mod._resetPromptIO(stdin, stdout)
+    const p = mod.prompt('q? ')
+    await new Promise(r => setTimeout(r, 10))     // 让 nextLine 挂上监听器
+    mod._cancelPrompt()
+    await expect(p).resolves.toBe(mod.CANCEL_SENTINEL)
+    // 且 stale 监听器已清理：后续 prompt 仍能正常读到新行
+    const p2 = mod.prompt('x? ')
+    stdin.push('hello\n')
+    await expect(p2).resolves.toBe('hello')
+  })
+
+  it('pauses the input stream after reading a line without EOF', async () => {
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
+    Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true })
+    const mod = await import('../../../src/shared/registry/prompt.js')
+    const stdin = new Readable({ read() {} })
+    const ref = vi.fn()
+    const unref = vi.fn()
+    ;(stdin as any).ref = ref
+    ;(stdin as any).unref = unref
+    const stdout = new Writable({ write(_c, _e, cb) { cb() } })
+    mod._resetPromptIO(stdin, stdout)
+    const answer = mod.prompt('q? ')
+    stdin.push('exit\n')                  // 故意不 push(null)：模拟真实终端保持打开
+    await expect(answer).resolves.toBe('exit')
+    expect(stdin.isPaused()).toBe(true)
+    expect(ref).toHaveBeenCalledTimes(1)   // 等待输入时保持进程存活
+    expect(unref).toHaveBeenCalledTimes(1) // 读完后释放 fd=0，REPL 返回即可自然退出
+  })
 })
 
 // 回归测试：非交互命令不能被 prompt 模块的 stdin 监听器吊住。

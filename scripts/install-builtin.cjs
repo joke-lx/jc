@@ -35,13 +35,17 @@ function main() {
     return
   }
   const dst = getBuiltinConfigPath()
-  if (existsSync(dst)) {
-    console.log(`[jc] builtin.toml already exists at ${dst} — skip (user customization preserved)`)
+  // 强制覆盖开关：dev 改了 src/core/builtin.toml 后，npm run build → npm link 路径上
+  // 没有覆盖会读到旧盘文件；设 JC_FORCE_INSTALL_BUILTIN=1 强制把最新 dist 同步到盘。
+  // 普通用户升级不要设（会盖掉他们的扩展）；开发者本地想"重建命令表"再设。
+  const force = !!process.env.JC_FORCE_INSTALL_BUILTIN
+  if (existsSync(dst) && !force) {
+    console.log(`[jc] builtin.toml already exists at ${dst} — skip (user customization preserved; set JC_FORCE_INSTALL_BUILTIN=1 to overwrite)`)
     return
   }
   mkdirSync(dirname(dst), { recursive: true })
   copyFileSync(src, dst)
-  console.log(`[jc] installed builtin.toml to ${dst}`)
+  console.log(`[jc] ${force ? 'force-' : ''}installed builtin.toml to ${dst}`)
 }
 
 try {

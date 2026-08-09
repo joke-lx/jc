@@ -1,9 +1,10 @@
 import chalk from 'chalk'
-import type { Group } from './types.js'
+import type { Category, Group } from './types.js'
 import { claudeGroup } from '../groups/claude/index.js'
 import { happyGroup } from '../groups/happy/index.js'
 import { wGroup } from '../groups/w/index.js'
 import { mgrGroup } from '../groups/mgr/index.js'
+import { wsGroup } from '../groups/ws/index.js'
 import { getItem } from '../shared/registry/store.js'
 import { dispatch } from '../core/dispatch.js'
 import type { TOMLCommand } from '../core/types.js'
@@ -39,8 +40,26 @@ registerGroup(claudeGroup)
 registerGroup(happyGroup)
 registerGroup(wGroup)
 registerGroup(mgrGroup)
+registerGroup(wsGroup)
 
-function printTopLevelHelp(): void {
+export interface GroupCommandEntry {
+  command: TOMLCommand
+  category?: Category
+}
+
+export function resolveGroup(nameOrAlias: string): Group | undefined {
+  return groups[nameOrAlias]
+}
+
+// 保持 printGroupHelp 的顺序：所有 category（文档顺序）在前，direct commands 在后。
+export function listGroupCommands(group: Group): GroupCommandEntry[] {
+  const categorized = (group.categories ?? []).flatMap(category =>
+    category.commands.map(command => ({ command, category })),
+  )
+  return [...categorized, ...group.commands.map(command => ({ command }))]
+}
+
+export function printTopLevelHelp(): void {
   console.log(`${getStyledCliName()} — j 命令套件`)
   console.log()
   for (const [key, g] of Object.entries(groups)) {
@@ -120,8 +139,7 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
   }
 
   // Find command in group or categories
-  // 两种来源：class instance（L2，有 handler）与 TOML record（L1，有 hook）。
-  // 通过 'hook' in cmd 判别（TOMLCommand 有 hook 字段，Command class 没有）。
+  // 全部命令都是 TOML record（builtin.toml），统一走 dispatch（Capability 执行）。
   const allCmds = group.categories
     ? group.categories.flatMap(c => c.commands).concat(group.commands)
     : group.commands
@@ -132,21 +150,13 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
       printCommandHelp(cmd, parsed.group)
       return
     }
-    // Check platform support：class 用标量 'win32'，TOML 用数组 ['win32']。
-    const isWinOnly = 'platform' in cmd && (
-      cmd.platform === 'win32' || (Array.isArray(cmd.platform) && !cmd.platform.includes(process.platform))
-    )
-    if (isWinOnly && process.platform !== 'win32') {
+    // 平台门禁：TOML 用数组 ['win32']；空 = 全平台。dispatch 里也有此门禁（抛 Error），
+    // 这里先拦并给 exit 3 + 中文提示（与 class 时代行为一致）。
+    if (cmd.platform?.length && !cmd.platform.includes(process.platform)) {
       console.error('错误: 此命令仅支持 Windows')
       process.exit(3)
     }
-    if ('hook' in cmd) {
-      // TOML record：走 dispatch（Capability 执行），不进 handler。
-      await dispatch(cmd as TOMLCommand, parsed.args, defaultCtx)
-    } else {
-      // class instance：原有 handler 路径。
-      await cmd.handler(parsed.args)
-    }
+    await dispatch(cmd, parsed.args, defaultCtx)
     return
   }
 
@@ -168,4 +178,23 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
 
   console.error(`错误: 未知命令: ${parsed.group} ${parsed.command}`)
   process.exit(1)
+}
+
+// 供 REPL 缺参重试用：解析 argv，定位到具体命令对象。
+// 与 routeDispatch 保持**完全一致**的命令查找表达式（含 r <alias> sugar 重写、
+// name/alias 匹配、category flatten），保证 REPL 看到的命令与 route 实际命中同一个。
+// 返回 null 的路径（未知组/未知命令/组级命令 l）正好让 REPL 静默跳过——未知命令
+// 不该显示 helpText。
+export function resolveCommand(argv: readonly string[]): { cmd: TOMLCommand; group: string } | null {
+  let a = [...argv]
+  if (a.length >= 2 && a[0] === 'r') a = ['mgr', 'run', ...a.slice(1)]
+  const parsed = parseArgs(a)
+  if (!parsed) return null
+  const group = groups[parsed.group]
+  if (!group) return null
+  if (parsed.command === '' || parsed.command === 'l') return null
+  const entry = listGroupCommands(group).find(({ command }) =>
+    command.name === parsed.command || command.alias?.includes(parsed.command),
+  )
+  return entry ? { cmd: entry.command, group: group.name } : null
 }

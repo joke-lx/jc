@@ -1,5 +1,23 @@
 import { describe, it, expect, vi } from 'vitest'
-import { parseArgs, route } from '../../src/cli/router.js'
+import { parseArgs, route, resolveGroup, listGroupCommands } from '../../src/cli/router.js'
+
+describe('router lookups', () => {
+  it('resolves canonical group names and aliases', () => {
+    expect(resolveGroup('w')?.name).toBe('w')
+    expect(resolveGroup('m')?.name).toBe('mgr')
+    expect(resolveGroup('hy')?.name).toBe('happy')
+    expect(resolveGroup('missing')).toBeUndefined()
+  })
+
+  it('lists commands in help order and preserves category metadata', () => {
+    const group = resolveGroup('w')!
+    const entries = listGroupCommands(group)
+    expect(entries).toHaveLength(87)
+    expect(entries[0]?.command.name).toBe('p')
+    expect(entries[0]?.category?.name).toBe('proc')
+    expect(entries.find(e => e.command.name === 'code')?.category?.name).toBe('tools')
+  })
+})
 
 describe('parseArgs', () => {
   it('parses "w p 3306" correctly', () => {
