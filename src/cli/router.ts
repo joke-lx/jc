@@ -94,6 +94,16 @@ export async function route(argv: string[]): Promise<void> {
     printTopLevelHelp()
     return
   }
+  // jc serve —— 常驻面板服务（#2 D6，默认 7878）。
+  if (argv[0] === 'serve') {
+    const { runServe } = await import('./serve-run.js')
+    return runServe(argv.slice(1))
+  }
+  // jc ns —— 用户空间管理（service 层 DB 面）。
+  if (argv[0] === 'ns') {
+    const { runNs } = await import('./ns-cmds.js')
+    return runNs(argv.slice(1))
+  }
   return routeDispatch(argv)
 }
 
@@ -119,6 +129,10 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
     if (argv.length >= 1 && getItem(parsed.group.toLowerCase())) {
       return routeDispatch(["mgr", "run", ...argv])
     }
+    // DB 用户空间（D8 定稿语法 `jc <space> <cmd>`）：内置组名已在 groups 命中，
+    // 这里只兜 namespaces 表里的用户空间。动态 import —— 内置组热路径不付 DB 加载成本。
+    // flag 形 token（--help 等）不触发 DB 探测：维持原「未知命令」契约，也不为它建库。
+    if (!parsed.group.startsWith('-') && (await dispatchUserSpace([...argv]))) return
     console.error(`错误: 未知命令: ${parsed.group}`)
     process.exit(1)
   }
@@ -178,6 +192,42 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
 
   console.error(`错误: 未知命令: ${parsed.group} ${parsed.command}`)
   process.exit(1)
+}
+
+// DB 用户空间执行（`jc <space> [<cmd> [args...]]`，#5 §2 定稿语法）。
+// 解析梯子（精确 → 别名 → 唯一前缀）在 service 层实现；--dry-run 只打印执行计划。
+// 返回 false = token 不是用户空间（继续走「未知命令」错误路径）。
+async function dispatchUserSpace(argv: string[]): Promise<boolean> {
+  const { openServices } = await import('../modules/commands/service.js')
+  const { cmd, ns } = openServices()
+  const space = ns.get(argv[0]!)
+  if (!space) return false
+
+  if (argv.length === 1) {
+    // `jc <space>`：列出该空间下命令表（#2 §4.2）。
+    const rows = cmd.list(space.id)
+    console.log(`空间 ${space.id}（${rows.length} 条${space.builtin === 1 ? '，内置只读' : ''}）`)
+    for (const r of rows) {
+      const tags = r.tags.length ? ansi.dim(` #${r.tags.join(' #')}`) : ''
+      console.log(`  ${r.name.padEnd(14)} ${r.type.padEnd(7)} ${r.desc}${tags}`)
+    }
+    return true
+  }
+
+  const args = argv.slice(2)
+  const dryRun = args[0] === '--dry-run'
+  const realArgs = dryRun ? args.slice(1) : args
+  if (dryRun) {
+    const plan = cmd.dryRun(space.id, argv[1]!, realArgs)
+    console.log(`[dry-run] jc ${plan.space} ${plan.name}`)
+    console.log(`  command: ${plan.commandLine}`)
+    console.log(`  cwd:     ${plan.cwd}`)
+    console.log(`  timeout: ${plan.timeoutMs}ms`)
+    return true
+  }
+  const code = await cmd.runStreaming(space.id, argv[1]!, realArgs)
+  if (code) process.exit(code)
+  return true
 }
 
 // 供 REPL 缺参重试用：解析 argv，定位到具体命令对象。

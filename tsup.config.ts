@@ -3,13 +3,16 @@ import { copyFileSync, mkdirSync } from 'fs'
 import { dirname } from 'path'
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // 两个入口：dist/index.js（CLI bin）+ dist/serve-entry.js（serve / npm run panel 共用服务层）。
+  // 多入口开启 splitting：共享模块进 chunk，index.js 主入口更薄（#5 §3.5 M3 剩余项）。
+  entry: ['src/index.ts', 'src/serve-entry.ts'],
   format: ['esm'],
   target: 'node18',
   clean: true,
   dts: false,
   minify: false,
   bundle: true,
+  splitting: true,
   platform: 'node',
   // .toml loader：import 时把 .toml 内容作为字符串打包到 dist（不再需要 fs 读 dist 外文件）。
   // 用于 src/core/toml.ts 的 `import builtinText from './builtin.toml'`，阶段 3 引入。
