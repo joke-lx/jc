@@ -1,0 +1,44 @@
+{
+  "startedAt": "2026-12-29T08:38:40.618Z",
+  "port": 7891,
+  "isolatedStore": "C:\\Users\\joke\\orca\\workspaces\\jc\\nxkv-jc-1\\.tool\\probe-store\\localtasks.json",
+  "checks": {
+    "panelLoaded": {
+      "ok": true,
+      "pageerrors": [],
+      "initialCount": 7
+    },
+    "batchDelete": {
+      "ok": true,
+      "selected": "2",
+      "remaining": 5
+    },
+    "batchAdd": {
+      "ok": true,
+      "total": 8
+    },
+    "runCommand": {
+      "ok": true,
+      "output": "[probe-two] exit=0 elapsed=163ms\nv22.23.2"
+    },
+    "searchFilter": {
+      "ok": true,
+      "filtered": 1
+    },
+    "designTabs": {
+      "ok": true,
+      "boundaryText": "\n            换成 Rust 会不会丧失运行时可更改性？\n            不会。 只要坚持「命令目录是数据（外部 TOML/JSON/SQL"
+    },
+    "outputComment": {
+      "ok": true,
+      "length": 435
+    },
+    "submitFeedback": {
+      "ok": true,
+      "message": "已派生 #2（← #1） · 已派生 #2 @ jc（← #1）",
+      "newTaskId": 2
+    }
+  },
+  "errors": [],
+  "allGreen": true
+}

@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "items": [
+    {
+      "alias": "dev-all",
+      "desc": "一键启动前后端（组合命令）",
+      "tags": ["dev", "combo"],
+      "type": "combo",
+      "strategy": "parallel",
+      "failPolicy": "continue",
+      "target": "npx -p vite@5 vite --host && npx -p concurrently@9 concurrently \"npm run api\"",
+      "cwd": "",
+      "status": "active"
+    },
+    {
+      "alias": "vite",
+      "desc": "启动 Vite 开发服务器（npx 锁定版本）",
+      "tags": ["dev", "npx"],
+      "type": "npx",
+      "strategy": "serial",
+      "failPolicy": "stop",
+      "target": "npx --offline -p vite@5.4.0 vite --host",
+      "cwd": "",
+      "status": "active"
+    },
+    {
+      "alias": "tsc-watch",
+      "desc": "TypeScript 类型检查守护",
+      "tags": ["dev", "npm"],
+      "type": "npm",
+      "strategy": "serial",
+      "failPolicy": "stop",
+      "target": "tsc --noEmit --watch",
+      "cwd": "",
+      "status": "active"
+    },
+    {
+      "alias": "ggit",
+      "desc": "本地 GUI 工具（exe 映射，含空格路径）",
+      "tags": ["gui", "exe"],
+      "type": "exe",
+      "strategy": "serial",
+      "failPolicy": "stop",
+      "target": "D:\\qq\\ggit (1).exe",
+      "cwd": "",
+      "status": "active"
+    },
+    {
+      "alias": "build-ps",
+      "desc": "PowerShell 构建脚本（script 映射）",
+      "tags": ["build", "script"],
+      "type": "script",
+      "strategy": "serial",
+      "failPolicy": "stop",
+      "target": "powershell -NoProfile -Command \"Write-Host 'build ok'\"",
+      "cwd": "",
+      "status": "active"
+    },
+    {
+      "alias": "check-bat",
+      "desc": "Windows 批处理脚本（script 映射）",
+      "tags": ["win", "script"],
+      "type": "script",
+      "strategy": "serial",
+      "failPolicy": "stop",
+      "target": "cmd /c echo check ok",
+      "cwd": "",
+      "status": "active"
+    },
+    {
+      "alias": "nxkv",
+      "desc": "nx-kv 面板服务（全局 bin，198ms 直达）",
+      "tags": ["nx", "cli"],
+      "type": "exe",
+      "strategy": "serial",
+      "failPolicy": "stop",
+      "target": "nx-kv --version",
+      "cwd": "",
+      "status": "active"
+    }
+  ]
+}

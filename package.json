@@ -16,6 +16,7 @@
     "postinstall": "node scripts/install-builtin.cjs",
     "dev": "tsup --watch",
     "test": "vitest run",
+    "panel": "node scripts/panel-server.mjs",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build:dist",
     "jc": "node dist/index.js",

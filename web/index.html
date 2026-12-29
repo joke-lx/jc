@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jc · nx 系列快捷命令管理器 — 方案与面板原型</title>
+<style>
+/* 设计 token 抄自 nx-kv (base.css / md/styles/shell.css) 与 nx-sk (tokens/colors.css)。
+   选中态一律「软底色 + 文字强调色 + 分隔线」，全站无左侧竖条高亮、无黑色色块。 */
+:root{
+  --canvas:#F5F4F1;
+  --paper:#fff;
+  --line:#E4E2DC;
+  --mid:#838A93;
+  --ink:#14161a;
+  --ink-2:#4b515a;
+  --soft:#f9f8f7;
+  --soft-2:#eeeceb;
+  --hover:#eeeceb;
+  --accent:#2F6F5E;
+  --accent-soft:#E8F2EE;
+  --accent-line:#B7D4C8;
+  --accent-blue:#4b6b8a;
+  --accent-blue-soft:#eef2f6;
+  --danger:#b3261e;
+  --danger-soft:#fbeceb;
+  --warn:#99690f;
+  --radius:10px;
+  --radius-sm:7px;
+  --mono:ui-monospace,"Cascadia Mono","JetBrains Mono",Consolas,monospace;
+  --label:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.55;color:var(--ink);background:var(--canvas);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent-line);outline-offset:1px;border-radius:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+.lab{font-family:var(--label);font-weight:650;letter-spacing:.02em}
+
+/* 顶栏 */
+header{display:flex;align-items:center;gap:16px;padding:12px 22px;background:var(--paper);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .brand{display:flex;align-items:baseline;gap:10px}
+header .brand b{font:700 17px var(--label);color:var(--accent)}
+header .brand span{font-size:12px;color:var(--mid)}
+header .spacer{flex:1}
+header .stat{display:flex;gap:14px;font-size:11.5px;color:var(--mid)}
+header .stat b{font-family:var(--mono);color:var(--ink);font-weight:650}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.pill.blue{background:var(--accent-blue-soft);color:var(--accent-blue);border-color:#d6e1ec}
+.pill.warn{background:#fbf4e5;color:var(--warn);border-color:#ead9b6}
+
+main{max-width:1440px;margin:0 auto;padding:18px 22px 40px;display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper);
+  border-bottom:1px solid var(--line);min-height:42px}
+.card-h h2{margin:0;font:650 13px var(--label);color:var(--ink)}
+.card-h .sub{font-size:11px;color:var(--mid)}
+.card-h .grow{flex:1}
+.card-b{padding:14px}
+
+/* 按钮：不出现黑色色块 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 11px;
+  border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink-2);
+  font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover);color:var(--ink)}
+.btn.primary{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+.btn.primary:hover{filter:brightness(.98)}
+.btn.blue{background:var(--accent-blue-soft);color:var(--accent-blue);border-color:#d6e1ec}
+.btn.danger{background:var(--danger-soft);color:var(--danger);border-color:#f0cfcd}
+.btn.danger:hover{filter:brightness(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{height:24px;padding:0 8px;font-size:11px}
+.seg{display:inline-flex;background:var(--soft);border-radius:7px;padding:2px;gap:2px}
+.seg button{border:0;background:none;border-radius:5px;padding:4px 9px;font-size:11.5px;color:var(--mid);cursor:pointer;font-weight:600}
+.seg button.on{background:var(--paper);color:var(--accent);border:1px solid var(--accent-line);box-shadow:0 1px 2px rgba(47,111,94,.08)}
+
+input[type=text],input[type=search],select,textarea{background:var(--paper);border:1px solid var(--line);
+  border-radius:6px;padding:5px 8px;font-size:12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-line)}
+input[type=checkbox]{accent-color:var(--accent);cursor:pointer;width:14px;height:14px}
+textarea{resize:vertical;line-height:1.6;width:100%}
+
+/* 工具行 */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.toolbar .grow{flex:1}
+.toolbar input[type=search]{width:190px}
+.batchbar{display:none;align-items:center;gap:8px;padding:7px 14px;background:var(--accent-soft);
+  border-bottom:1px solid var(--accent-line);font-size:11.5px;color:var(--accent)}
+.batchbar.show{display:flex}
+.batchbar .grow{flex:1}
+
+/* 命令表 */
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font:650 11px var(--label);color:var(--mid);background:var(--soft);
+  padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--soft)}
+tbody tr.sel{background:var(--accent-soft);color:var(--accent)}
+tbody tr.sel .alias{color:var(--accent)}
+tbody tr.sel .target{color:var(--accent)}
+.alias{font-family:var(--mono);font-weight:650;font-size:12px;color:var(--ink);white-space:nowrap}
+.desc{font-size:11.5px;color:var(--mid);margin-top:1px}
+.target{font-family:var(--mono);font-size:11px;color:var(--ink-2);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--soft-2);color:var(--mid);margin-right:4px;white-space:nowrap}
+.tag.type{background:var(--accent-blue-soft);color:var(--accent-blue)}
+.row-actions{display:flex;gap:4px;justify-content:flex-end}
+
+/* 方案展示区 */
+.design-nav{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--soft)}
+.design-body{padding:14px;max-height:520px;overflow:auto}
+.sec{display:none}
+.sec.on{display:block}
+.sec h3{margin:0 0 8px;font:650 12.5px var(--label)}
+.sec p{margin:0 0 10px;color:var(--ink-2);font-size:12px}
+.kv{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;font-size:11.5px}
+.kv .k{color:var(--mid)}
+.kv .v{font-family:var(--mono);color:var(--ink)}
+.num{font-family:var(--mono);font-weight:650;color:var(--accent)}
+.callout{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius-sm);
+  padding:10px 12px;margin:10px 0;font-size:12px;color:var(--ink)}
+.callout b{color:var(--accent)}
+.bar-row{display:grid;grid-template-columns:150px 1fr 62px;gap:8px;align-items:center;margin:6px 0;font-size:11px}
+.bar-track{height:8px;background:var(--soft-2);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:999px}
+.bar-fill.si{background:var(--accent-blue)}
+.bar-fill.base{background:#b7d4c8}
+.bar-row .v{text-align:right;font-family:var(--mono);color:var(--ink-2)}
+table.mini{width:100%;font-size:11.5px}
+table.mini th,table.mini td{padding:5px 7px}
+table.mini td{color:var(--ink-2)}
+table.mini td b{color:var(--ink)}
+.phase{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.phase:last-child{border-bottom:0}
+.phase .p{flex:none;font:650 11px var(--mono);color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent-line);border-radius:5px;padding:1px 6px}
+.phase .t{font-size:12px}
+.phase .t b{display:block;margin-bottom:2px}
+.phase .t span{color:var(--mid)}
+
+/* 输出区 */
+.output{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:9px 11px;font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap;
+  max-height:150px;overflow:auto;color:var(--ink-2);min-height:56px}
+
+/* 评论反馈区 */
+.feedback textarea{min-height:110px;font-size:12px}
+.feedback-actions{display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap}
+.feedback-actions .grow{flex:1}
+.feedback-msg{font-size:11.5px;margin-top:8px;color:var(--mid)}
+.feedback-msg.ok{color:var(--accent)}
+.feedback-msg.err{color:var(--danger)}
+
+/* 弹窗：批量添加 / 编辑 */
+.mask{display:none;position:fixed;inset:0;background:rgba(22,24,28,.24);z-index:20;align-items:center;justify-content:center}
+.mask.show{display:flex}
+.modal{width:min(560px,92vw);max-height:86vh;overflow:auto;background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 14px 40px -18px rgba(22,24,28,.25)}
+.modal-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.modal-h h3{margin:0;font:650 13px var(--label)}
+.modal-h .grow{flex:1}
+.modal-b{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.field{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;font-size:12px}
+.field label{color:var(--mid)}
+.field input,.field select{width:100%}
+.modal-f{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--soft)}
+.batch-lines{width:100%;min-height:150px;font-family:var(--mono);font-size:11.5px}
+.hint{font-size:11px;color:var(--mid)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>jc</b><span>nx 系列快捷命令管理器 · 方案与可运行面板</span></div>
+  <span class="pill">panel prototype</span>
+  <div class="spacer"></div>
+  <div class="stat"><span>命令 <b id="statCount">0</b></span><span>类型 <b id="statTypes">0</b></span><span>数据源 <b id="statSource">local</b></span></div>
+</header>
+
+<main>
+  <div class="grid">
+    <!-- 左：命令列表 -->
+    <section class="card" id="commandsCard">
+      <div class="card-h">
+        <h2>命令列表</h2><span class="sub">组合添加 / 删除 / 编辑 / 启动</span>
+        <div class="grow"></div>
+        <button class="btn primary" id="btnBatchAdd">＋ 批量添加</button>
+        <button class="btn" id="btnAddOne">＋ 单条添加</button>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="搜索 alias / 目标 / 标签…">
+        <select id="typeFilter"><option value="">全部类型</option>
+          <option value="npx">npx</option><option value="npm">npm</option>
+          <option value="exe">exe</option><option value="script">script</option>
+          <option value="combo">combo</option></select>
+        <div class="grow"></div>
+        <label class="hint"><input type="checkbox" id="selectAll"> 全选</label>
+      </div>
+      <div class="batchbar" id="batchbar">
+        <span>已选 <b id="selCount">0</b> 条</span>
+        <div class="grow"></div>
+        <button class="btn danger" id="btnBatchDel">批量删除</button>
+        <button class="btn" id="btnClearSel">取消选择</button>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th style="width:34px"></th><th style="width:150px">alias / 说明</th><th>目标</th><th style="width:66px">类型</th><th style="width:106px">分组</th><th style="width:64px">策略</th><th style="width:168px;text-align:right">操作</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="card-b" style="border-top:1px solid var(--line)">
+        <div class="card-h" style="padding:0 0 8px;border:0;background:none"><h2>执行输出</h2><div class="grow"></div><span class="sub" id="runHint">点击「启动」查看真实执行结果</span></div>
+        <div class="output" id="output">等待启动命令…</div>
+      </div>
+    </section>
+
+    <!-- 右：设计方案 + 评论反馈 -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card">
+        <div class="card-h"><h2>设计方案</h2><span class="sub">nx 一体化 · 边界 · 实测</span></div>
+        <div class="design-nav" id="designNav">
+          <button class="seg-btn" data-sec="shape">目标形态</button>
+          <button class="seg-btn" data-sec="model">命令模型</button>
+          <button class="seg-btn" data-sec="perf">性能实测</button>
+          <button class="seg-btn" data-sec="boundary">边界结论</button>
+          <button class="seg-btn" data-sec="roadmap">路线图</button>
+        </div>
+        <div class="design-body">
+          <div class="sec on" id="sec-shape">
+            <h3>三态同构：一份数据 + 一个 service 层</h3>
+            <p>jc 定位为 nx 系列（nx-kv / nx-sk / nx-rp）中专管<strong>快捷命令</strong>的一员：CLI 增删改查与快速启动、Web 面板批量管理、serve 后台常驻，三者共用同一 service 层与同一份本地数据。</p>
+            <div class="callout"><b>数据/代码分离</b>：命令目录（alias → 目标/参数/cwd/并发策略）存外部 JSON/TOML/SQLite；内置能力（spawn / open / proc.* / sys.*）是代码。用户自定义命令因此与实现语言解耦。</div>
+            <div class="kv">
+              <div class="k">jc</div><div class="v">CLI · CRUD + 快速启动（兼容 mgr / w / r）</div>
+              <div class="k">jc web</div><div class="v">本地面板 · 批量增删 / 编辑 / 启动</div>
+              <div class="k">jc serve</div><div class="v">常驻服务 · CLI 与 Web 共用 IPC/HTTP</div>
+              <div class="k">数据文件</div><div class="v">~/.jc/commands.json（运行时可改）</div>
+            </div>
+          </div>
+          <div class="sec" id="sec-model">
+            <h3>命令条目与组合语义</h3>
+            <p>一个 alias 映射 <span class="mono">steps[]</span>，每步可为 <span class="mono">npm | npx | exe | script | alias</span>，支持 exe / .ps1 / .bat / .cmd / .sh / .py 按扩展名自动选解释器。</p>
+            <table class="mini">
+              <thead><tr><th>字段</th><th>含义</th></tr></thead>
+              <tbody>
+                <tr><td><b>strategy</b></td><td>parallel（并发启动）/ serial（依次执行）</td></tr>
+                <tr><td><b>failPolicy</b></td><td>continue（部分失败继续）/ stop（立即中断）</td></tr>
+                <tr><td><b>target / cwd / env</b></td><td>命令行、工作目录、环境变量</td></tr>
+                <tr><td><b>timeoutMs / tags</b></td><td>超时保护、标签分组</td></tr>
+                <tr><td><b>alias-chain</b></td><td>steps 引用另一条快捷命令，组合复用</td></tr>
+              </tbody>
+            </table>
+            <p style="margin-top:10px">输出汇总：每步带 <span class="mono">[alias#step]</span> 前缀，Web 实时回显、CLI 保持 stdio inherit；退出码按步骤汇总。</p>
+            <div class="callout"><b>兼容</b>：现有 <span class="mono">registry.json v1</span>（npm/py/exe + exec）按 kind 映射为 v2 steps[0]，零数据丢失。</div>
+          </div>
+          <div class="sec" id="sec-perf">
+            <h3>启动耗时实测（中位数 · 25 次交错采样）</h3>
+            <div class="bar-row"><span>node 启动基线</span><div class="bar-track"><div class="bar-fill base" style="width:23%"></div></div><span class="v">118.8ms</span></div>
+            <div class="bar-row"><span>5 重依赖静态导入</span><div class="bar-track"><div class="bar-fill si" style="width:61%"></div></div><span class="v">+321ms</span></div>
+            <div class="bar-row"><span> ├ systeminformation</span><div class="bar-track"><div class="bar-fill si" style="width:40%"></div></div><span class="v">+208.8ms</span></div>
+            <div class="bar-row"><span> ├ adm-zip</span><div class="bar-track"><div class="bar-fill" style="width:13%"></div></div><span class="v">+69.2ms</span></div>
+            <div class="bar-row"><span> ├ open</span><div class="bar-track"><div class="bar-fill" style="width:12%"></div></div><span class="v">+62.8ms</span></div>
+            <div class="bar-row"><span> ├ chalk + smol-toml</span><div class="bar-track"><div class="bar-fill" style="width:16%"></div></div><span class="v">+82ms</span></div>
+            <div class="bar-row"><span>jc 自身+TOML 校验</span><div class="bar-track"><div class="bar-fill" style="width:16%"></div></div><span class="v">+81.9ms</span></div>
+            <div class="bar-row"><span><b>jc --help 合计</b></span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="v"><b>521.7ms</b></span></div>
+            <p style="margin-top:8px"><b>61% 花在一条 --help 根本用不到的重依赖上</b>；TOML 读盘+解析仅 ~15ms（&lt;3%）。</p>
+            <h3>npx 固有开销（全热缓存）</h3>
+            <div class="kv">
+              <div class="k">npx --version</div><div class="v">787 ms</div>
+              <div class="k">npx -p cowsay@1.5.0</div><div class="v">2967 ms（--offline 2293 ms）</div>
+              <div class="k">npx -p nx-kv</div><div class="v">6216 ms</div>
+              <div class="k">直接调用全局 bin</div><div class="v"><span class="num">198 ms</span>（快 31 倍）</div>
+            </div>
+          </div>
+          <div class="sec" id="sec-boundary">
+            <h3>换成 Rust 会不会丧失运行时可更改性？</h3>
+            <div class="callout"><b>不会。</b> 只要坚持「命令目录是数据（外部 TOML/JSON/SQLite）、内置能力是代码」，用户通过面板或 CLI 增删改快捷命令在 Rust / Bun / Node SEA / pkg 下都即时生效。换 Rust 只影响<strong>内置能力实现逻辑</strong>（需重编译），不影响用户自定义命令。</div>
+            <table class="mini">
+              <thead><tr><th>方案</th><th>冷启动（预期区间）</th><th>运行时可改</th><th>代价</th></tr></thead>
+              <tbody>
+                <tr><td><b>Node 现状</b></td><td><b>实测 521.7ms</b></td><td>✅</td><td>61% 浪费在无关依赖</td></tr>
+                <tr><td><b>Node + 懒加载 + serve</b></td><td>~150–210ms / 常驻 &lt;10ms</td><td>✅</td><td>短期推荐，零行为变更</td></tr>
+                <tr><td>Node SEA / pkg</td><td>~100–180ms</td><td>✅</td><td>各平台重打包</td></tr>
+                <tr><td>Bun</td><td>~30–80ms</td><td>✅</td><td>依赖兼容性待验证</td></tr>
+                <tr><td>Rust</td><td>~5–20ms</td><td>✅</td><td>重写+跨平台分发成本最高</td></tr>
+              </tbody>
+            </table>
+            <p style="margin-top:9px" class="hint">区间为架构预期，除「Node 现状」外本轮未做工具链实测。判据：Phase 1 后仍 &gt;150ms、需无 Node 分发、或高频并发成为实测瓶颈时才上 Rust/Bun；若瓶颈是 npx 的 3–6s，换语言毫无帮助。</p>
+          </div>
+          <div class="sec" id="sec-roadmap">
+            <h3>分阶段迁移路线图</h3>
+            <div class="phase"><span class="p">P0</span><div class="t"><b>调研 + 可运行面板</b><span>性能基线数字化、批量增删/编辑/启动、评论反馈闭环（本轮）</span></div></div>
+            <div class="phase"><span class="p">P1</span><div class="t"><b>懒加载重依赖 + jc serve</b><span>砍 ~250–300ms 启动；三态共用 CommandService；不动 280 用例</span></div></div>
+            <div class="phase"><span class="p">P2</span><div class="t"><b>组合命令执行器 + script kind</b><span>parallel/serial、failPolicy、alias-chain、超时与输出汇总</span></div></div>
+            <div class="phase"><span class="p">P3</span><div class="t"><b>本地 bin 优先，消除每次 npx</b><span>add 时锁定版本/探测全局 bin，run 走 ~200ms 直达</span></div></div>
+            <div class="phase"><span class="p">P4?</span><div class="t"><b>按判据选择 Bun / SEA / Rust</b><span>数据文件不动，只替换实现层</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card feedback">
+        <div class="card-h"><h2>评论与反馈</h2><span class="sub">一键输出评论 / 一键提交给下一轮</span></div>
+        <div class="card-b">
+          <textarea id="feedbackText" placeholder="点击「一键输出评论」生成方案摘要与当前面板状态，可直接编辑后提交…"></textarea>
+          <div class="feedback-actions">
+            <button class="btn blue" id="btnOutputComment">一键输出评论</button>
+            <button class="btn primary" id="btnSubmitFeedback">一键提交反馈</button>
+            <div class="grow"></div>
+            <span class="hint">提交后派生成下一轮任务（隔离验证不污染真实队列）</span>
+          </div>
+          <div class="feedback-msg" id="feedbackMsg"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- 批量添加弹窗 -->
+<div class="mask" id="maskBatch">
+  <div class="modal">
+    <div class="modal-h"><h3>批量添加命令</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
+    <div class="modal-b">
+      <div class="hint">每行一条：<span class="mono">alias | type | target | 说明</span>；type 支持 npx / npm / exe / script / combo，省略默认 exe。</div>
+      <textarea class="batch-lines" id="batchLines">my-build | script | powershell -NoProfile -Command "echo hi" | 我的构建脚本
+my-npx | npx | npx --offline -p cowsay@1.5.0 cowsay ok | 锁定版本 npx
+my-exe | exe | code . | 打开 VS Code</textarea>
+    </div>
+    <div class="modal-f"><button class="btn" data-close>取消</button><button class="btn primary" id="btnConfirmBatch">确认批量添加</button></div>
+  </div>
+</div>
+
+<!-- 单条添加 / 编辑弹窗 -->
+<div class="mask" id="maskEdit">
+  <div class="modal">
+    <div class="modal-h"><h3 id="editTitle">添加命令</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
+    <div class="modal-b">
+      <div class="field"><label>alias</label><input type="text" id="fAlias" placeholder="如 dev-all"></div>
+      <div class="field"><label>类型</label><select id="fType"><option>npx</option><option>npm</option><option>exe</option><option>script</option><option>combo</option></select></div>
+      <div class="field"><label>目标命令</label><input type="text" id="fTarget" placeholder="npx / exe / 脚本路径"></div>
+      <div class="field"><label>说明</label><input type="text" id="fDesc" placeholder="一句话描述"></div>
+      <div class="field"><label>分组标签</label><input type="text" id="fTags" placeholder="逗号分隔，如 dev,web"></div>
+      <div class="field"><label>并发策略</label><select id="fStrategy"><option value="serial">serial 串行</option><option value="parallel">parallel 并发</option></select></div>
+      <div class="field"><label>失败策略</label><select id="fFail"><option value="stop">stop 中断</option><option value="continue">continue 继续</option></select></div>
+    </div>
+    <div class="modal-f"><button class="btn" data-close>取消</button><button class="btn primary" id="btnConfirmEdit">保存</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict'
+  const $ = (s) => document.querySelector(s)
+  const apiAvailable = location.protocol.startsWith('http')
+  let items = []
+  let selected = new Set()
+  let editingAlias = null
+
+  // 静态 file:// 兜底种子（双击 html 也能看到列表与方案）
+  const FALLBACK = [
+    { alias:'dev-all', desc:'一键启动前后端（组合命令）', tags:['dev','combo'], type:'combo', strategy:'parallel', failPolicy:'continue', target:'npx -p vite@5 vite --host && npx -p concurrently@9 concurrently "npm run api"', status:'active' },
+    { alias:'vite', desc:'启动 Vite（npx 锁定版本）', tags:['dev','npx'], type:'npx', strategy:'serial', failPolicy:'stop', target:'npx --offline -p vite@5.4.0 vite --host', status:'active' },
+    { alias:'ggit', desc:'本地 GUI 工具（exe 映射）', tags:['gui','exe'], type:'exe', strategy:'serial', failPolicy:'stop', target:'D:\\qq\\ggit (1).exe', status:'active' },
+    { alias:'build-ps', desc:'PowerShell 构建脚本', tags:['build','script'], type:'script', strategy:'serial', failPolicy:'stop', target:'powershell -NoProfile -Command "Write-Host build ok"', status:'active' }
+  ]
+  $('#statSource').textContent = apiAvailable ? 'panel-server' : 'file:// 只读'
+
+  async function api(path, init) {
+    const r = await fetch(path, init)
+    const d = await r.json()
+    if (!r.ok || d.ok === false) throw new Error(d.error || ('HTTP ' + r.status))
+    return d
+  }
+
+  async function load() {
+    if (!apiAvailable) { items = FALLBACK.slice(); render(); return }
+    try {
+      const d = await api('/api/commands')
+      items = d.items
+    } catch (e) {
+      $('#output').textContent = '加载失败: ' + e.message
+      items = FALLBACK.slice()
+    }
+    render()
+  }
+
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+  function visible() {
+    const q = ($('#search').value || '').trim().toLowerCase()
+    const t = $('#typeFilter').value
+    return items.filter(i => (!t || i.type === t) && (!q ||
+      i.alias.toLowerCase().includes(q) || (i.target||'').toLowerCase().includes(q) ||
+      (i.desc||'').toLowerCase().includes(q) || (i.tags||[]).join(',').toLowerCase().includes(q)))
+  }
+
+  function render() {
+    const list = visible()
+    const body = $('#rows')
+    body.innerHTML = list.map(i => `
+      <tr class="${selected.has(i.alias)?'sel':''}" data-alias="${esc(i.alias)}">
+        <td><input type="checkbox" class="ck" data-alias="${esc(i.alias)}" ${selected.has(i.alias)?'checked':''}></td>
+        <td><div class="alias">${esc(i.alias)}</div><div class="desc">${esc(i.desc)}</div></td>
+        <td><div class="target" title="${esc(i.target)}">${esc(i.target)}</div></td>
+        <td><span class="tag type">${esc(i.type)}</span></td>
+        <td>${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</td>
+        <td class="mono" style="font-size:11px;color:var(--mid)">${esc(i.strategy)}</td>
+        <td><div class="row-actions">
+          <button class="btn sm primary act-run" data-alias="${esc(i.alias)}">启动</button>
+          <button class="btn sm act-edit" data-alias="${esc(i.alias)}">编辑</button>
+          <button class="btn sm danger act-del" data-alias="${esc(i.alias)}">删除</button>
+        </div></td>
+      </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--mid);padding:22px">无匹配命令</td></tr>'
+    $('#statCount').textContent = items.length
+    $('#statTypes').textContent = new Set(items.map(i => i.type)).size
+    $('#selCount').textContent = selected.size
+    $('#batchbar').classList.toggle('show', selected.size > 0)
+    const allVisible = list.length > 0 && list.every(i => selected.has(i.alias))
+    $('#selectAll').checked = allVisible
+  }
+
+  // 方案 tab 切换
+  $('#designNav').addEventListener('click', e => {
+    const b = e.target.closest('.seg-btn')
+    if (!b) return
+    document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('on', x === b))
+    document.querySelectorAll('.sec').forEach(x => x.classList.toggle('on', x.id === 'sec-' + b.dataset.sec))
+  })
+
+  $('#search').addEventListener('input', render)
+  $('#typeFilter').addEventListener('change', render)
+  $('#selectAll').addEventListener('change', e => {
+    for (const i of visible()) e.target.checked ? selected.add(i.alias) : selected.delete(i.alias)
+    render()
+  })
+
+  $('#rows').addEventListener('change', e => {
+    if (!e.target.classList.contains('ck')) return
+    e.target.checked ? selected.add(e.target.dataset.alias) : selected.delete(e.target.dataset.alias)
+    render()
+  })
+  $('#rows').addEventListener('click', async e => {
+    const btn = e.target.closest('button')
+    if (!btn) return
+    const alias = btn.dataset.alias
+    if (btn.classList.contains('act-edit')) return openEdit(alias)
+    if (btn.classList.contains('act-del')) {
+      if (!apiAvailable) return alert('需通过 npm run panel 启动服务后操作')
+      if (!confirm('确认删除命令 ' + alias + '？')) return
+      await api('/api/commands?alias=' + encodeURIComponent(alias), { method:'DELETE' })
+      selected.delete(alias)
+      await load()
+      return
+    }
+    if (btn.classList.contains('act-run')) return runOne(alias)
+  })
+
+  async function runOne(alias) {
+    if (!apiAvailable) return alert('需通过 npm run panel 启动服务后执行')
+    $('#output').textContent = '▶ 启动 ' + alias + ' …'
+    $('#runHint').textContent = '执行中…'
+    try {
+      const d = await api('/api/commands/run', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ alias })
+      })
+      const r = d.result
+      $('#output').textContent = `[${alias}] exit=${r.exit} elapsed=${r.elapsedMs}ms` +
+        (r.error ? '\n错误: ' + r.error : '') +
+        (r.stdout ? '\n' + r.stdout : '') +
+        (r.stderr ? '\n[stderr] ' + r.stderr : '')
+      $('#runHint').textContent = '已完成 · exit=' + r.exit
+    } catch (e) {
+      $('#output').textContent = '启动失败: ' + e.message
+      $('#runHint').textContent = '失败'
+    }
+  }
+
+  $('#btnClearSel').addEventListener('click', () => { selected.clear(); render() })
+  $('#btnBatchDel').addEventListener('click', async () => {
+    if (!selected.size) return
+    if (!confirm('确认批量删除 ' + selected.size + ' 条命令？此操作不可撤销。')) return
+    if (!apiAvailable) return alert('需通过 npm run panel 启动服务后操作')
+    await api('/api/commands/batch', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ op:'delete', aliases: [...selected] })
+    })
+    selected.clear()
+    await load()
+    $('#output').textContent = '已批量删除选中命令。'
+  })
+
+  function closeMasks() { document.querySelectorAll('.mask').forEach(m => m.classList.remove('show')) }
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeMasks))
+  document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target === m) closeMasks() }))
+
+  $('#btnBatchAdd').addEventListener('click', () => { closeMasks(); $('#maskBatch').classList.add('show') })
+  $('#btnConfirmBatch').addEventListener('click', async () => {
+    const lines = $('#batchLines').value.split('\n').map(s => s.trim()).filter(Boolean)
+    const parsed = lines.map(line => {
+      const [alias, type, target, desc] = line.split('|').map(s => (s||'').trim())
+      return { alias, type: type || 'exe', target: target || '', desc: desc || '', strategy:'serial', failPolicy:'stop', tags:['batch'] }
+    }).filter(x => x.alias)
+    if (!parsed.length) return alert('至少填写一行 alias | type | target')
+    if (!apiAvailable) { items.push(...parsed); closeMasks(); render(); return }
+    const d = await api('/api/commands/batch', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ op:'add', items: parsed })
+    })
+    closeMasks()
+    await load()
+    $('#output').textContent = '批量添加完成：' + (d.added.length ? d.added.join(', ') : '无新条目（alias 已存在）')
+  })
+
+  function openEdit(alias) {
+    const item = items.find(i => i.alias === alias)
+    editingAlias = alias || null
+    $('#editTitle').textContent = alias ? '编辑 ' + alias : '添加命令'
+    $('#fAlias').value = item ? item.alias : ''
+    $('#fAlias').disabled = !!alias
+    $('#fType').value = item ? item.type : 'exe'
+    $('#fTarget').value = item ? item.target : ''
+    $('#fDesc').value = item ? item.desc : ''
+    $('#fTags').value = item ? (item.tags||[]).join(',') : ''
+    $('#fStrategy').value = item ? item.strategy : 'serial'
+    $('#fFail').value = item ? item.failPolicy : 'stop'
+    closeMasks()
+    $('#maskEdit').classList.add('show')
+  }
+  $('#btnAddOne').addEventListener('click', () => openEdit(null))
+  $('#btnConfirmEdit').addEventListener('click', async () => {
+    const payload = {
+      alias: $('#fAlias').value.trim().toLowerCase(),
+      type: $('#fType').value, target: $('#fTarget').value.trim(),
+      desc: $('#fDesc').value.trim(),
+      tags: $('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+      strategy: $('#fStrategy').value, failPolicy: $('#fFail').value,
+    }
+    if (!payload.alias) return alert('alias 不能为空')
+    if (!apiAvailable) {
+      if (editingAlias) Object.assign(items.find(i=>i.alias===editingAlias), payload)
+      else items.push({ ...payload, status:'active' })
+      closeMasks(); render(); return
+    }
+    await api('/api/commands', {
+      method: editingAlias ? 'PUT' : 'POST',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    })
+    closeMasks(); await load()
+  })
+
+  // 评论框：一键输出评论（生成可编辑文本 + 复制剪贴板，失败降级）
+  function commentText() {
+    const types = [...new Set(items.map(i => i.type))].join(' / ')
+    return [
+      '## jc #1 第1轮 — 面板方案反馈',
+      '',
+      '1. 目标形态：jc 作为 nx 系列快捷命令管理器，三态同构（CLI + Web + serve），共用同一 service 层与 ~/.jc/commands.json。',
+      '2. 性能实测：jc --help 中位数 521.7ms，其中 node 基线 118.8ms、5 个重依赖静态导入 +321ms（systeminformation 独占 +208.8ms）、jc 自身 +81.9ms；npx -p 全热仍 2967ms，直接全局 bin 198ms。',
+      '3. 边界结论：换 Rust 不会丧失用户自定义命令的运行时可更改性——命令目录是外部数据，内置能力才是代码；短期先懒加载 + serve + 本地 bin 优先。',
+      '4. 当前面板状态：共 ' + items.length + ' 条命令（类型：' + types + '），已选 ' + selected.size + ' 条；批量增删 / 编辑 / 启动 / 反馈均已实测。',
+      '',
+      '我的补充意见：'
+    ].join('\n')
+  }
+  $('#btnOutputComment').addEventListener('click', async () => {
+    const text = commentText()
+    const box = $('#feedbackText')
+    box.value = text
+    const msg = $('#feedbackMsg')
+    try {
+      await navigator.clipboard.writeText(text)
+      msg.className = 'feedback-msg ok'
+      msg.textContent = '已生成评论并复制到剪贴板，可直接编辑后一键提交。'
+    } catch {
+      box.focus(); box.select()
+      msg.className = 'feedback-msg'
+      msg.textContent = '已生成评论；剪贴板不可用，文本已全选，请按 Ctrl+C 手动复制。'
+    }
+  })
+
+  $('#btnSubmitFeedback').addEventListener('click', async () => {
+    const msg = $('#feedbackMsg')
+    const text = $('#feedbackText').value.trim()
+    if (!text) { msg.className='feedback-msg err'; msg.textContent='请先点击「一键输出评论」或填写反馈内容。'; return }
+    if (!apiAvailable) { msg.className='feedback-msg err'; msg.textContent='需通过 npm run panel 启动服务后才能提交反馈。'; return }
+    $('#btnSubmitFeedback').disabled = true
+    msg.className = 'feedback-msg'; msg.textContent = '正在派生下一轮任务…'
+    try {
+      const d = await api('/api/feedback', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ feedback: text })
+      })
+      msg.className = 'feedback-msg ok'
+      msg.textContent = '已派生 #' + d.newTaskId + '（← #1）' + (d.raw ? ' · ' + d.raw : '')
+    } catch (e) {
+      msg.className = 'feedback-msg err'
+      msg.textContent = '提交失败：' + e.message
+    } finally {
+      $('#btnSubmitFeedback').disabled = false
+    }
+  })
+
+  load()
+})()
+</script>
+</body>
+</html>
