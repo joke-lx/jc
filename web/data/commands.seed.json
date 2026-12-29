@@ -1,82 +1,103 @@
 {
-  "version": 2,
+  "version": 3,
   "items": [
     {
       "alias": "dev-all",
+      "space": "dev",
       "desc": "一键启动前后端（组合命令）",
-      "tags": ["dev", "combo"],
+      "tags": [
+        "dev",
+        "combo"
+      ],
       "type": "combo",
       "strategy": "parallel",
       "failPolicy": "continue",
       "target": "npx -p vite@5 vite --host && npx -p concurrently@9 concurrently \"npm run api\"",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     },
     {
       "alias": "vite",
+      "space": "dev",
       "desc": "启动 Vite 开发服务器（npx 锁定版本）",
-      "tags": ["dev", "npx"],
+      "tags": [
+        "dev",
+        "npx"
+      ],
       "type": "npx",
       "strategy": "serial",
       "failPolicy": "stop",
       "target": "npx --offline -p vite@5.4.0 vite --host",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     },
     {
       "alias": "tsc-watch",
+      "space": "dev",
       "desc": "TypeScript 类型检查守护",
-      "tags": ["dev", "npm"],
+      "tags": [
+        "dev",
+        "npm"
+      ],
       "type": "npm",
       "strategy": "serial",
       "failPolicy": "stop",
       "target": "tsc --noEmit --watch",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     },
     {
       "alias": "ggit",
+      "space": "gui",
       "desc": "本地 GUI 工具（exe 映射，含空格路径）",
-      "tags": ["gui", "exe"],
+      "tags": [
+        "gui",
+        "exe"
+      ],
       "type": "exe",
       "strategy": "serial",
       "failPolicy": "stop",
       "target": "D:\\qq\\ggit (1).exe",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     },
     {
       "alias": "build-ps",
+      "space": "build",
       "desc": "PowerShell 构建脚本（script 映射）",
-      "tags": ["build", "script"],
+      "tags": [
+        "build",
+        "script"
+      ],
       "type": "script",
       "strategy": "serial",
       "failPolicy": "stop",
       "target": "powershell -NoProfile -Command \"Write-Host 'build ok'\"",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     },
     {
       "alias": "check-bat",
+      "space": "win",
       "desc": "Windows 批处理脚本（script 映射）",
-      "tags": ["win", "script"],
+      "tags": [
+        "win",
+        "script"
+      ],
       "type": "script",
       "strategy": "serial",
       "failPolicy": "stop",
       "target": "cmd /c echo check ok",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     },
     {
       "alias": "nxkv",
+      "space": "nx",
       "desc": "nx-kv 面板服务（全局 bin，198ms 直达）",
-      "tags": ["nx", "cli"],
+      "tags": [
+        "nx",
+        "cli"
+      ],
       "type": "exe",
       "strategy": "serial",
       "failPolicy": "stop",
       "target": "nx-kv --version",
-      "cwd": "",
-      "status": "active"
+      "cwd": ""
     }
   ]
 }

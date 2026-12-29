@@ -1,6 +1,6 @@
 // src/shared/system/memory.ts
 // 内存信息的 manager：把 systeminformation 的字节值归一为 GB + 百分比。
-import si from 'systeminformation'
+import { loadSi } from './si.js'
 
 // 物理内存 + swap 的整体视图。
 // 所有 *GB 字段都先除以 1024^3（不是 1e9），与 disk.ts 的 1 GB = 2^30 字节约定一致。
@@ -23,6 +23,7 @@ export interface MemoryManager {
 
 export class SystemMemoryManager implements MemoryManager {
   async getInfo(): Promise<MemoryInfo> {
+    const si = await loadSi()
     const mem = await si.mem()
     return {
       // 先 * 10 再 / 10 是为了 1 位小数：Math.round(bytes / 1024^3 * 10) / 10。

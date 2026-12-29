@@ -1,4 +1,4 @@
-import chalk from 'chalk'
+import { ansi } from './color.js'
 import type { Category, Group } from './types.js'
 import { claudeGroup } from '../groups/claude/index.js'
 import { happyGroup } from '../groups/happy/index.js'
@@ -64,13 +64,13 @@ export function printTopLevelHelp(): void {
   console.log()
   for (const [key, g] of Object.entries(groups)) {
     if (key === g.name) {
-      console.log(`  ${getStyledCliName()} ${chalk.yellow(g.name.padEnd(14))} ${g.description}`)
+      console.log(`  ${getStyledCliName()} ${ansi.yellow(g.name.padEnd(14))} ${g.description}`)
     }
   }
   console.log()
-  console.log(`用法: ${getStyledCliName()} ${chalk.yellow('<组>')} ${chalk.blue('<命令>')} [参数...]`)
-  console.log(`查看组详情: ${getStyledCliName()} ${chalk.yellow('<组>')} l`)
-  console.log(`直接执行已注册 alias: ${getStyledCliName()} ${chalk.yellow('<alias>')} [args...]`)
+  console.log(`用法: ${getStyledCliName()} ${ansi.yellow('<组>')} ${ansi.blue('<命令>')} [参数...]`)
+  console.log(`查看组详情: ${getStyledCliName()} ${ansi.yellow('<组>')} l`)
+  console.log(`直接执行已注册 alias: ${getStyledCliName()} ${ansi.yellow('<alias>')} [args...]`)
 }
 
 // `route` is the public entry called from src/index.ts (line 7):

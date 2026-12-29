@@ -2,7 +2,7 @@
 // OS 信息的 manager：hostname / distro / kernel / uptime / BIOS。
 // 与 cpu/memory 不同，这里用 Promise.all 并发跑三个 systeminformation 调用（osInfo + bios + time），
 // 因为三者无依赖关系；并发能把 ~1.5s 压到 ~0.5s。
-import si from 'systeminformation'
+import { loadSi } from './si.js'
 
 // OS 整体视图。
 // uptime 单位是秒（systeminformation 原生）；不在此处做格式化，
@@ -56,6 +56,7 @@ export interface DisplayInfo {
 
 export class SystemOsManager implements OsManager {
   async getInfo(): Promise<OsInfo> {
+    const si = await loadSi()
     // 并发三连：osInfo（系统）、bios（BIOS）、time（uptime）。
     // 三者无依赖关系，Promise.all 把总耗时压到 max(各次) 而非 sum。
     const [os, bios, time] = await Promise.all([
@@ -78,6 +79,7 @@ export class SystemOsManager implements OsManager {
   }
 
   async getHostname(): Promise<string> {
+    const si = await loadSi()
     return (await si.osInfo()).hostname
   }
 
@@ -85,6 +87,7 @@ export class SystemOsManager implements OsManager {
   // 三档 fallback：d > 0 显示 d/h/m；h > 0 显示 h/m；否则只显示 m。
   // 不显示 s：秒级精度在 1 天以上的 uptime 上是噪音；分钟级够用。
   async getUptime(): Promise<string> {
+    const si = await loadSi()
     const t = (await si.time()).uptime
     const d = Math.floor(t / 86400)
     const h = Math.floor((t % 86400) / 3600)
@@ -95,6 +98,7 @@ export class SystemOsManager implements OsManager {
   }
 
   async getBattery(): Promise<BatteryInfo | null> {
+    const si = await loadSi()
     const bat = await si.battery()
     if (!bat.hasBattery) return null
     return {
@@ -108,6 +112,7 @@ export class SystemOsManager implements OsManager {
   }
 
   async getDisplays(): Promise<DisplayInfo[]> {
+    const si = await loadSi()
     const graphics = await si.graphics()
     return (graphics.displays || []).map((d) => ({
       model: d.model,

@@ -50,16 +50,33 @@ export function parseBuiltinCommands(raw: string): TOMLCommand[] {
 // 无则 fallback 嵌入式默认（src/core/builtin.toml 由 tsup/vitest ?raw 打包）。
 // 用户可改盘文件以扩展 / 覆盖命令；postinstall 阶段把默认拷到盘上。
 // 盘文件存在但解析失败 → log 警告 + fallback 嵌入（不阻断启动）。
+//
+// #5 轮启动提速：进程内 memo。
+// 5 个 group 模块（claude / happy / w / mgr / ws）各自在模块顶层调一次本函数，
+// 改动前等于「读盘 5 次 + TOML 解析 5 次 + 全量能力校验 5 次」——同一份文件被重复处理 5 遍。
+// memo 后只处理 1 遍，其余调用直接拿结果。
+//
+// 语义边界（重要）：memo 是**进程内**的，不是跨进程的磁盘缓存。
+//   - 用户改盘上的 builtin.toml 后仍然需要重启 jc 才生效——这与改动前完全一致
+//     （改动前每次调用都重新读盘，但 5 个 group 都在同一进程同一瞬间读，结果一样）。
+//   - 命令目录依然是「数据」：内容来自盘上的 TOML 文件，不被编译进产物。
+//     这里只缓存「本次进程内对同一份文件的解析结果」，不缓存命令定义本身。
+let commandsCache: TOMLCommand[] | null = null
+let categoriesCache: TOMLCategory[] | null = null
+
 export function loadBuiltinCommands(): TOMLCommand[] {
+  if (commandsCache) return commandsCache
   const p = getBuiltinConfigPath()
   if (existsSync(p)) {
     try {
-      return parseBuiltinCommands(readFileSync(p, 'utf-8'))
+      commandsCache = parseBuiltinCommands(readFileSync(p, 'utf-8'))
+      return commandsCache
     } catch (e) {
       console.warn(`[jc] 内置 builtin.toml 解析失败 (${p}): ${(e.message as Error).message}，fallback 嵌入式默认`)
     }
   }
-  return parseBuiltinCommands(builtinText)
+  commandsCache = parseBuiltinCommands(builtinText)
+  return commandsCache
 }
 
 // 从 TOML 文档里提取 [[category]] 数组并校验。
@@ -87,13 +104,16 @@ export function parseBuiltinCategories(raw: string): TOMLCategory[] {
 // 加载 builtin.toml 的展示分组：优先读用户盘，无则 fallback 嵌入式默认。
 // 盘文件存在但解析失败 → log 警告 + fallback（不阻断启动）。
 export function loadBuiltinCategories(): TOMLCategory[] {
+  if (categoriesCache) return categoriesCache
   const p = getBuiltinConfigPath()
   if (existsSync(p)) {
     try {
-      return parseBuiltinCategories(readFileSync(p, 'utf-8'))
+      categoriesCache = parseBuiltinCategories(readFileSync(p, 'utf-8'))
+      return categoriesCache
     } catch (e) {
       console.warn(`[jc] 内置 builtin.toml 解析失败 (${p}): ${(e as Error).message}，fallback 嵌入式默认`)
     }
   }
-  return parseBuiltinCategories(builtinText)
+  categoriesCache = parseBuiltinCategories(builtinText)
+  return categoriesCache
 }

@@ -2,6 +2,7 @@ import { cliText } from '../../cli/output.js'
 import { error, success, warning } from '../../cli/output.js'
 import { isManifest, type BackupManifest, type ManifestItem } from '../../shared/backup/manifest.js'
 import { openZip, hasEntry, readTextEntry } from '../../shared/backup/zip.js'
+import type AdmZip from 'adm-zip'
 import { getRegistryPath, ensureRegistryDir } from '../../shared/registry/paths.js'
 import { isInteractive, prompt, promptChoice, NoTTYError } from '../../shared/registry/prompt.js'
 import { existsSync, mkdirSync, writeFileSync, copyFileSync } from 'fs'
@@ -67,7 +68,7 @@ function parseArgs(args: string[]): ParsedArgs {
 // 把 zip 内的 sources/<alias>/<basename> 解到 <JC_DATA>/sources/<alias>/<basename>。
 // 返回新 exec/source（绝对路径）。
 function extractLocalSource(
-  zip: import('adm-zip').default,
+  zip: AdmZip,
   alias: string,
   bundledAs: string,
 ): { exec: string; source: string } {
@@ -130,9 +131,9 @@ async function executeRestore(args: string[]): Promise<void> {
     process.exit(1)
   }
 
-  let zip: import('adm-zip').default
+  let zip: AdmZip
   try {
-    zip = openZip(parsed.zipPath)
+    zip = await openZip(parsed.zipPath)
   } catch (e) {
     console.error(error((e as Error).message))
     process.exit(1)

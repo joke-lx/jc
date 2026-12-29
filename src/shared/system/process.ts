@@ -7,11 +7,10 @@
 //    systeminformation 在某些 Windows 版本上返回空数组，所以保留 netstat 路径。
 // 2) killProcess 的 SIGTERM→SIGKILL 升级是 jc-development skill spec 的硬不变量（详见
 //    references/execution-safety-and-platforms.md "进程执行模式"）。
-// ⚠️ Dead import：line 2 的 pidusage 引入后从未被任何方法使用。
-//   属于历史残留（jc-development skill spec 5.4 已记录），下一轮 SDD 单独清理。
-//   当前不动它以保持本轮 commit 范围最小（仅注释 + 行为零变化）。
-import si from 'systeminformation'
-import pidusage from 'pidusage'
+// ⚠️ 历史残留 pidusage 引入（#5 轮已删）：它从未被任何方法使用，且不在 package.json
+//   的 dependencies 里——留着会让打包产物在下游机器上「import 一个装不上的包」。
+//   本轮随 systeminformation 懒加载改造一并清掉（行为零变化）。
+import { loadSi } from './si.js'
 import { execSync } from 'child_process'
 
 export interface ProcessInfo {
@@ -42,6 +41,7 @@ export interface ProcessManager {
 
 export class WinProcessManager implements ProcessManager {
   async getListeningPorts(): Promise<ProcessInfo[]> {
+    const si = await loadSi()
     const data = await si.networkConnections()
     const listenEntries = data && data.length > 0 ? data.filter(c => c.state === 'listen') : []
     if (listenEntries.length > 0) {
@@ -74,6 +74,7 @@ export class WinProcessManager implements ProcessManager {
   }
 
   async getProcessByPort(port: number): Promise<ProcessInfo[]> {
+    const si = await loadSi()
     let conns = await si.networkConnections()
     if (!conns || conns.length === 0 || !conns.some((c: any) => c.state === 'listen')) {
       // Fallback: parse netstat output for Windows
@@ -101,6 +102,7 @@ export class WinProcessManager implements ProcessManager {
   }
 
   async getProcessByName(name: string): Promise<ProcessInfo[]> {
+    const si = await loadSi()
     const processes = await si.processes()
     return processes.list
       .filter(p => p.name.toLowerCase().includes(name.toLowerCase()))
@@ -123,6 +125,7 @@ export class WinProcessManager implements ProcessManager {
   }
 
   async getTopProcesses(sort: 'cpu' | 'memory', limit: number): Promise<ProcessInfo[]> {
+    const si = await loadSi()
     const processes = await si.processes()
     const list = processes.list.map(p => ({
       pid: p.pid,
@@ -140,6 +143,7 @@ export class WinProcessManager implements ProcessManager {
   }
 
   async getProcessStats(): Promise<ProcessStats> {
+    const si = await loadSi()
     const [processes, load, mem] = await Promise.all([
       si.processes(),
       si.currentLoad(),
@@ -154,6 +158,7 @@ export class WinProcessManager implements ProcessManager {
   }
 
   async listProcesses(nameFilter?: string): Promise<ProcessInfo[]> {
+    const si = await loadSi()
     const processes = await si.processes()
     let list = processes.list
     if (nameFilter) {
@@ -170,6 +175,7 @@ export class WinProcessManager implements ProcessManager {
 
   private async getProcessInfo(pid: number): Promise<{ pid: number; name: string; cpu: number; memory: number }> {
     try {
+      const si = await loadSi()
       const procs = await si.processes()
       const p = procs.list.find(x => x.pid === pid)
       if (p) {

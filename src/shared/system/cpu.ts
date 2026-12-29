@@ -3,7 +3,7 @@
 // 设计动机：
 // 1) 调用方只想要"CPU 信息 + 当前负载"这两类数据，分开两次调用既慢又要把数据拼起来；
 // 2) 用 Promise.all 并行：si.cpu() 与 si.currentLoad() 无依赖关系，可并发。
-import si from 'systeminformation'
+import { loadSi } from './si.js'
 
 // 对外的 CPU 信息形状：调用方只用这些字段，不暴露 systeminformation 的原始形态。
 // loadPercent 归一为 0-100（systeminformation 的 currentLoad 已经是这个范围）。
@@ -26,6 +26,7 @@ export interface CpuManager {
 
 export class SystemCpuManager implements CpuManager {
   async getInfo(): Promise<CpuInfo> {
+    const si = await loadSi()
     // 并发：si.cpu() 读静态 CPU 型号/核心数，si.currentLoad() 读动态负载。
     // 两次调用 ~1-2s（在低性能机器上更久），并发能省一半时间。
     const [cpu, load] = await Promise.all([

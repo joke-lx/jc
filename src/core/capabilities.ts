@@ -14,7 +14,6 @@
 // - Capability 只暴露 parse + run；danger confirm / platform / dryRun / audit 由 dispatch
 //   收敛（见 dispatch.ts），Capability 结构上无机会绕过。
 import { spawn } from 'child_process'
-import open from 'open'
 import type { Ctx } from './types.js'
 import {
   procPortCap, procPortkillCap, procKillCap, procKillnameCap,
@@ -143,8 +142,11 @@ const openCap: Capability<OpenCfg> = {
     const o = assertObject(raw)
     return { target: assertString(o.target, 'target') }
   },
-  run(cfg) {
-    return open(cfg.target)
+  // open 走 dynamic import：#5 轮启动提速项之一（static import 时约 +50ms，
+  // 而绝大多数命令根本不会用到 open）。openCap.run 本身是 async，签名不变。
+  async run(cfg) {
+    const { default: open } = await import('open')
+    await open(cfg.target)
   },
 }
 

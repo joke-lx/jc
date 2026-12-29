@@ -1,22 +1,22 @@
-import chalk from 'chalk'
+import { ansi } from './color.js'
 import type { Category, Group } from './types.js'
 import type { TOMLCommand } from '../core/types.js'
 import { getCliNameInfo } from '../shared/config/store.js'
 import { CLI_TOKEN } from '../shared/meta.js'
 
 // groupName / subCmd are dead — exported but unused (删)
-export const error = chalk.red
-export const warning = chalk.yellow
-export const success = chalk.green
+export const error = ansi.red
+export const warning = ansi.yellow
+export const success = ansi.green
 
 function padEnd(s: string, n: number): string {
   return s + ' '.repeat(Math.max(0, n - s.length))
 }
 
 // 运行时从 config + env 读取当前 CLI 名。CLI_NAME 是动态值，import-time 不能冻结。
-// chalk.red 是 chalk 工厂函数（cheap），每次调用产生新 string；不在 hot path 上。
+// ansi.red 每次调用产生新 string；不在 hot path 上。
 export function getStyledCliName(): string {
-  return chalk.red(getCliNameInfo().name)
+  return ansi.red(getCliNameInfo().name)
 }
 
 // 把模板里的 {cli} 占位符替换成当前 CLI 名。
@@ -30,34 +30,34 @@ export function cliText(template: string): string {
 }
 
 export function printHeader(title: string): void {
-  console.log(`===== ${chalk.yellow(title)} =====`)
+  console.log(`===== ${ansi.yellow(title)} =====`)
 }
 
 export function printCommands(commands: TOMLCommand[]): void {
   for (const cmd of commands) {
     console.log(
-      `  ${getStyledCliName()} ${chalk.yellow(padEnd(cmd.name, 14))} ${cmd.description}`
+      `  ${getStyledCliName()} ${ansi.yellow(padEnd(cmd.name, 14))} ${cmd.description}`
     )
   }
 }
 
 export function printCommandHelp(cmd: TOMLCommand, group: string, category?: string): void {
   const tag = category ? `  [${category}]` : ''
-  console.log(`${chalk.yellow(`[${getCliNameInfo().name} ${group} ${cmd.name}]`)} ${cmd.description} ${chalk.blue(tag)}`)
+  console.log(`${ansi.yellow(`[${getCliNameInfo().name} ${group} ${cmd.name}]`)} ${cmd.description} ${ansi.blue(tag)}`)
   console.log()
   if (cmd.helpText) {
     console.log(`  ${cliText(cmd.helpText)}`)
     console.log()
   }
   if (cmd.examples && cmd.examples.length > 0) {
-    console.log(`  ${chalk.red('示例')}:`)
+    console.log(`  ${ansi.red('示例')}:`)
     for (const ex of cmd.examples) {
       console.log(`    ${cliText(ex)}`)
     }
     console.log()
   }
   if (cmd.related && cmd.related.length > 0) {
-    console.log(`  ${chalk.red('相关')}: ${cmd.related.map(cliText).join(' / ')}`)
+    console.log(`  ${ansi.red('相关')}: ${cmd.related.map(cliText).join(' / ')}`)
   }
 }
 
@@ -72,12 +72,12 @@ export function printGroupHelp(group: Group): void {
   if (group.categories) {
     for (const cat of group.categories) {
       console.log() // blank line before category
-      console.log(`  ${chalk.blue(`[${cat.name}]`)} — ${cat.description}`)
+      console.log(`  ${ansi.blue(`[${cat.name}]`)} — ${cat.description}`)
       printCommands(cat.commands)
     }
   }
   console.log()
-  console.log(`用法: ${getStyledCliName()} ${chalk.yellow(group.name)} ${chalk.blue('<命令>')} [参数...]`)
+  console.log(`用法: ${getStyledCliName()} ${ansi.yellow(group.name)} ${ansi.blue('<命令>')} [参数...]`)
 }
 
 export function printCategoryHelp(cat: Category): void {

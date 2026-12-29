@@ -2,6 +2,7 @@
 
 > 日期：2026-12-29 · 基线：`8edfe09`（claim 分支 `joke-lx/nxkv-jc-2`，与 `main` 头一致）
 > 状态：**设计定稿，等待主人裁决后实施**；本轮未改 `bin/`、`scripts/`、`web/`、`src/`、`package.json`、`.claude/skills/` 任何生产代码。
+> **更正（#5 轮，2026-12-29）**：本文原定稿的 `jc w <space> <cmd>` 语法有误，定稿为 **`jc <space> <cmd>`**（`w` 不是命名空间入口）；表结构在 #5 精简为 4 张表。全文已按此改写，见 [2026-12-29-jc-round5-design.md](./2026-12-29-jc-round5-design.md) §2/§1。
 > 参照口径：`docs/2026-12-29-jc-nx-redesign.md`（#1 调研与面板原型）、`D:/DevProjects/my/github/nx-kv`（只读实证）、`D:/DevProjects/my/github/nx-sk`（配色 token 只读实证）。
 
 ---
@@ -12,7 +13,7 @@
 |---|---|---|
 | ① exe 支持「打开资源管理器选中文件」+「文件拖拽到面板」 | **浏览器安全边界先说清**：HTML5 DnD 的 `DataTransferItem.getAsFile()` 只给 `File`（字节），不给 `C:\...` 绝对路径；也**无法**让浏览器选中 Explorer 里的文件。两条真实可行路径：**(A) 纯 Node + serve 本地 HTTP：`explorer /select,"<abs>"` 由 serve 执行；拖拽走 Explorer→serve 专用本地 drop 区域 / 文件选择器 + `explorer /select`（拿绝对路径靠 serve 侧路径登记或 Windows 原生拖放壳）**；**(B) Electron/Tauri 壳**才能拿到原生拖放绝对路径（需主人拍板）。本方案给出 A 的完整可执行设计与 B 的接入面。 | P1/P2 |
 | ② 存储改为 lite db（同 nx-kv），需要设计表 | **驱动照抄 nx-kv：`node:sqlite`（Node ≥ 22.13.0，免 `--experimental-sqlite`），不引第三方依赖**；库文件 `~/.jc/jc.db`，`JC_DB` / `JC_REGISTRY_STORE` 单点覆盖；WAL + `busy_timeout=5000` + `foreign_keys=ON` + `synchronous=NORMAL` + `PRAGMA user_version` 迁移链 + `VACUUM INTO` 备份。设计 7 张表：`meta` / `settings` / `namespaces` / `commands` / `command_args` / `exec_history` / `feedback`（+ `command_tags` 可选，正文见 §3）。 | P1 |
-| ③ 添加空间（类 nx-kv namespace UI），`jc w xxx` 中 `w` 是类、`xxx` 是类下命令，表格展示 + 每行复制按钮 | **定稿语法 `jc w <space> <cmd> [args...]`**；`w` 从「Windows 命令组」升级为**用户命名空间入口**，与 nx-kv 的 `focusNs` 切换器同形（顶栏 pill 下拉 + 筛选 + 计数 + ✓）。空间下命令以**表格**展示，每行必有「复制」按钮；**复制内容定稿 `jc w <space> <cmd>`**（纯命令、无解释、agent 可直接执行定位）。歧义不猜、支持精确→别名→唯一前缀、参数 `--` 透传。 | P1 |
+| ③ 添加空间（类 nx-kv namespace UI），`jc <space> <cmd>` 中 `<space>` 是类、`<cmd>` 是类下命令，表格展示 + 每行复制按钮 | **定稿语法 `jc <space> <cmd> [args...]`**（#5 更正：顶层第一个 token 就是空间，没有 `w` 入口层）；与 nx-kv 的 `focusNs` 切换器同形（顶栏 pill 下拉 + 筛选 + 计数 + ✓）。空间下命令以**表格**展示，每行必有「复制」按钮；**复制内容定稿 `jc <space> <cmd>`**（纯命令、无解释、agent 可直接执行定位）。歧义不猜、支持精确→别名→唯一前缀、参数 `--` 透传。 | P1 |
 | ④ UI 删除所有无用说明/解释文案，只留必要信息与 btn | 给出 `web/index.html` **逐条删除清单**（≈ 40 处文案/整块设计说明区/反馈说明区/弹窗 hint/placeholder 解释），保留必要信息与交互按钮；配色沿用 nx-kv `base.css` + nx-sk `colors.css` 真实 token，**无左侧竖条高亮、无黑底色块**。 | P1 |
 | ⑤ web / cli / serve 完全参考 nx-kv | **一一映射**：`bin/jc.mjs` ↔ `bin/kv.mjs`；`src/runtime/{cli,api,server,serve,registry,spec,errors}.ts` ↔ 同名；`src/modules/*/actions/*.ts` 一条 action 同时声明 `cli` 与 `http`（结构性保证「每个面板按钮都有 CLI 等价」）；`/api/bootstrap` 下发命令表；`serve` 动态 import 重模块；错误码/HTTP/退出码同一张表。 | P1/P2 |
 | ⑥ 启动速度仍是问题 | 复述 #1 实测 **521.7ms** 拆解，给出可量化目标：**冷启动 `jc --help` ≤ 180ms（P1 验收线 ≤ 220ms）**，Node 基线 118.8ms 之上只允许 +61ms；常驻 serve 后 CRUD/查询 **< 30ms**；执行层直接全局 bin **~198ms** 代替 npx **~2967ms**。测量脚本与交错采样口径写明。 | P1/P3 |
@@ -23,7 +24,7 @@
 | 阶段 | 内容 | 硬验收标准 |
 |---|---|---|
 | **P0（#1，已完成）** | 面板原型 + 性能实测 + Rust 边界结论 | 280 用例全绿；521.7ms 基线数字化 |
-| **P1（骨架对齐 + 存储 + 提速）** | `bin/jc.mjs` + runtime 分层 + `node:sqlite` 建库/迁移 + `namespaces`/`commands` CRUD + `jc w <space> <cmd>` + `serve` + UI 极简 + 懒加载 | `jc --help` 中位数 ≤ 220ms；`npm test` ≥ 280 用例全绿；CLI 每个 action 有 `http` 或显式 `http:null`；`GET /api/bootstrap` 返回命令表；JSON→SQLite 迁移后 7 条种子命令零丢失；复制按钮每行可见且剪贴板失败有降级 |
+| **P1（骨架对齐 + 存储 + 提速）** | `bin/jc.mjs` + runtime 分层 + `node:sqlite` 建库/迁移 + `namespaces`/`commands` CRUD + `jc <space> <cmd>` + `serve` + UI 极简 + 懒加载 | `jc --help` 中位数 ≤ 220ms；`npm test` ≥ 280 用例全绿；CLI 每个 action 有 `http` 或显式 `http:null`；`GET /api/bootstrap` 返回命令表；JSON→SQLite 迁移后 7 条种子命令零丢失；复制按钮每行可见且剪贴板失败有降级 |
 | **P2（exe 增强 + 完整执行编排）** | `explorer /select` + 拖拽/壳路径登记 + `command_args` 占位 + `exec_history` + `feedback` + parallel/serial 执行器 | Explorer 选中文件打开成功；拖拽后的绝对路径落库并可执行；二次确认/白名单/可执行类型门禁 100% 拦截越界；历史与反馈可查 |
 | **P3（执行层提速 + 可选取舍）** | 本地 bin 优先 + `npx --offline` 版本锁定 + 按 §7 判据决定是否 Bun/SEA/Rust | `npx` 路径调用中位数 ≤ 2500ms（全热）；同等功能本地 bin 路径 ≤ 300ms；数据文件不变 |
 
@@ -35,7 +36,7 @@
 
 | 维度 | #1 现状 | #2 定稿 |
 |---|---|---|
-| 命令定位 | `w` = `builtin.toml` 里的 Windows 命令组（11 类 116 条） | **`w` = 用户空间入口**（`jc w <space> <cmd>`）；内置 TOML 命令迁移进 `namespaces` 的内置空间（`builtin:win` 等），或保留只读内置源与用户库合并视图（见 §4.7 决策项 D3） |
+| 命令定位 | `w` = `builtin.toml` 里的 Windows 命令组（11 类 116 条） | **顶层第一个 token 就是空间**（`jc <space> <cmd>`）；现有 5 组（w/mgr/claude/happy/ws）即内置空间，内置 TOML 命令迁移进 `namespaces`（id 沿用组名，`builtin=1`），或保留只读内置源与用户库合并视图（见 §4.7 决策项 D3） |
 | 存储 | `~/.jc/commands.json`（#1 原型落 `.tool/panel-commands.json`），JSON 全量覆盖写 | **`~/.jc/jc.db` SQLite（node:sqlite）**，行级 CRUD + 事务 + WAL；`commands.json` 降级为一次性迁移来源 / 可选导出格式 |
 | 命令模型 | 扁平 `items[]`，`alias` 唯一 | **空间化 `namespaces` 1:N `commands` 1:N `command_args` + `exec_history` + `feedback`**；`(namespace_id, name)` 唯一 |
 | 三态 | 只有 CLI + 原型 `panel-server.mjs` | **完全镜像 nx-kv**：单入口 `bin/jc.mjs` → `runtime` → 共享 `service` → `db`，CLI / HTTP / Web 三态同构 |
@@ -47,7 +48,7 @@
 
 ```text
                        ┌────────────────────────────────────────────┐
-   jc w dev vite  ────▶│  bin/jc.mjs  (Node 版本硬拦 + 动态 import) │
+   jc dev vite  ────▶│  bin/jc.mjs  (Node 版本硬拦 + 动态 import) │
    jc mgr ...     ────▶│  src/runtime/cli.ts (action 声明→CLI解析)   │
    jc serve       ────▶│  src/runtime/serve.ts → server.ts → api.ts │◀── Web 面板 (http://127.0.0.1:7878)
                        │        ▲               │                   │
@@ -102,7 +103,7 @@
 #### A1. 「打开资源管理器选中文件」
 
 - **触发**：命令表行内 button `定位` / `打开所在目录`（仅 `type='exe'` 或含 `fileRef` 的命令显示）。
-- **CLI 等价**：`jc w <space> <cmd> --reveal [file]` → `src/modules/commands/actions/cmd-reveal.ts`，`http: ['POST', '/api/commands/:space/:cmd/reveal']`。
+- **CLI 等价**：`jc <space> <cmd> --reveal [file]` → `src/modules/commands/actions/cmd-reveal.ts`，`http: ['POST', '/api/commands/:space/:cmd/reveal']`。
 - **serve 执行**：
 
 ```js
@@ -122,7 +123,7 @@ spawn('explorer.exe', ['/select,', `"${absPath}"`], { shell: false, windowsHide:
 1. 面板对 `document`、`#dropZone`（命令表容器）监听 `dragover` / `drop`；`e.preventDefault()` 仅在 `http://127.0.0.1` 且 `serve` 在线时启用。
 2. `drop` 时读取 `e.dataTransfer.files`，对每个 `File` 用 `FormData` `POST /api/drop` 上传到 **serve 本地临时收件目录** `<APP_DIR>/dropbox/<token>/`（`token` = 16 字节随机 hex，serve 每次启动生成；仅监听 `127.0.0.1`）。
 3. serve **不读取文件内容做业务**，只把上传流落盘为 `<dropbox>/<token>/<sanitized-name>`，返回 `{ ok:true, files:[{ absPath, name, size, mime, token }] }`。
-4. 前端把 `absPath` 填进「添加/编辑命令」弹窗的 `fileRef` 字段，或者若当前已选中某条 `exe` 命令，则弹二次确认「将拖入的 N 个文件作为 `jc w <space> <cmd>` 的参数执行？」→ `POST /api/commands/:space/:cmd/run { fileRefs:[absPath...] }`。
+4. 前端把 `absPath` 填进「添加/编辑命令」弹窗的 `fileRef` 字段，或者若当前已选中某条 `exe` 命令，则弹二次确认「将拖入的 N 个文件作为 `jc <space> <cmd>` 的参数执行？」→ `POST /api/commands/:space/:cmd/run { fileRefs:[absPath...] }`。
 5. **隐私与体积边界**：上传走 loopback，不经外网；单文件上限 64MB、单次最多 20 个；落盘目录在 `~/.jc/dropbox/` 且用户可见；**提供「清理 dropbox」按钮与 CLI `jc admin dropbox clean`**；执行时直接把 `absPath` 原路径传给命令，不复制业务文件（dropbox 仅作「浏览器→本机绝对路径」的桥）。
 6. **可选增强（同源 Explorer 集成）**：serve 额外提供 `POST /api/drop/pick` → 弹出原生 Windows 文件对话框（`powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; ...ShowOpenFileDialog()"`，返回选中路径），与拖拽等价但**直接得到原路径、不落 dropbox**。这解决「拖文件其实只是想选路径」的高频场景。
 
@@ -243,7 +244,7 @@ CREATE INDEX ix_namespaces_order ON namespaces (pinned DESC, sort_order)
 CREATE TABLE commands (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   namespace_id  TEXT    NOT NULL REFERENCES namespaces(id) ON DELETE CASCADE ON UPDATE CASCADE,
-  name          TEXT    NOT NULL,             -- `<cmd>`：空间内唯一，对应 jc w <space> <cmd>
+  name          TEXT    NOT NULL,             -- `<cmd>`：空间内唯一，对应 jc <space> <cmd>
   aliases       TEXT    NOT NULL DEFAULT '[]'
                 CHECK (json_valid(aliases) AND json_type(aliases) = 'array'),
   type          TEXT    NOT NULL CHECK (type IN ('npx','npm','exe','script','combo','alias')),
@@ -371,31 +372,31 @@ CREATE INDEX ix_feedback_created ON feedback (created_at DESC);
 
 ---
 
-## 4. 空间（namespace）与 `jc w xxx` 命令语法
+## 4. 空间（namespace）与 `jc <space> <cmd>` 命令语法
 
 ### 4.1 语义界定
 
-- **`w` 从「Windows 组名」升级为「空间命令入口」**：`w` 是类（space），`xxx` 是类下具体命令（command）。
+- **顶层第一个 token 就是空间**：`<space>` 是类（space），`<cmd>` 是类下具体命令（command）；`w`/`mgr`/`claude`/`happy`/`ws` 本身就是内置空间（#5 更正）。
 - 空间存 `namespaces` 表，命令存 `commands` 表，`(namespace_id, name)` 唯一。
-- 内置 116 条 TOML 命令（`src/core/builtin.toml`）的处理见 §4.7 决策项 D3；默认建议：首次迁移时把 `builtin.toml` 按 `group` 建成只读内置空间（`builtin:w`、`builtin:mgr`、`builtin:claude`、`builtin:happy`、`builtin:ws`），用户空间与内置空间在 UI 用 `builtin=1` 标记区分，CLI 统一走 `jc w <space> <cmd>` 解析。
+- 内置 116 条 TOML 命令（`src/core/builtin.toml`）的处理见 §4.7 决策项 D3；默认建议：首次迁移时把 `builtin.toml` 按 `group` 建成只读内置空间（id 直接沿用组名 `w`/`mgr`/`claude`/`happy`/`ws`，不引入 `builtin:` 寻址前缀，`jc w l` 等肌肉记忆不变），用户空间与内置空间在 UI 用 `builtin=1` 标记区分，CLI 统一走 `jc <space> <cmd>` 解析。
 
 ### 4.2 完整语法表
 
 | 形式 | 语义 | 示例 |
 |---|---|---|
-| `jc w` | 列出全部空间（等价于 `GET /api/namespaces`） | `jc w` |
-| `jc w <space>` | 列出该空间下命令表（**表格形式**，含复制列） | `jc w dev` |
-| `jc w <space> <cmd> [args...]` | 精确执行该空间下命令 | `jc w dev vite -- --host 0.0.0.0` |
-| `jc w <space> <alias>` | 命中 `commands.aliases` 数组 | `jc w dev v` （`vite` 的别名） |
-| `jc w <space> <prefix>` | **唯一前缀匹配**才执行；多个候选报歧义并列出候选 | `jc w dev vit` → `vite`；`jc w dev bu` → 歧义 |
-| `jc w <space> <cmd> --reveal` | Explorer 选中 `file_ref` 对应文件（§2.2 A1） | `jc w gui ggit --reveal` |
-| `jc w <space> <cmd> --yes` | 跳过二次确认（非交互脚本用） | `jc w gui open --yes -- "{files}"` |
-| `jc w <space> <cmd> --dry-run` | 只打印展开后的 argv/cwd/env，不执行 | `jc w dev vite --dry-run` |
-| `jc w <space> --json` / `jc w --json` | 机器可读输出（对齐 nx-kv `src/runtime/cli.ts:89-120` 全局 `--json`） | `jc w dev --json` |
-| `jc w <space> <cmd> -- <args>` | `--` 后全部作为目标命令参数透传，不被 jc 解析 | `jc w dev sh -- -e "echo hi"` |
+| `jc l` | 列出全部空间（等价于 `GET /api/namespaces`；与空间内 `jc <space> l` 同形） | `jc l` |
+| `jc <space>` | 列出该空间下命令表（**表格形式**，含复制列） | `jc dev` |
+| `jc <space> <cmd> [args...]` | 精确执行该空间下命令 | `jc dev vite -- --host 0.0.0.0` |
+| `jc <space> <alias>` | 命中 `commands.aliases` 数组 | `jc dev v` （`vite` 的别名） |
+| `jc <space> <prefix>` | **唯一前缀匹配**才执行；多个候选报歧义并列出候选 | `jc dev vit` → `vite`；`jc dev bu` → 歧义 |
+| `jc <space> <cmd> --reveal` | Explorer 选中 `file_ref` 对应文件（§2.2 A1） | `jc gui ggit --reveal` |
+| `jc <space> <cmd> --yes` | 跳过二次确认（非交互脚本用） | `jc gui open --yes -- "{files}"` |
+| `jc <space> <cmd> --dry-run` | 只打印展开后的 argv/cwd/env，不执行 | `jc dev vite --dry-run` |
+| `jc <space> --json` | 机器可读输出（对齐 nx-kv `src/runtime/cli.ts:89-120` 全局 `--json`） | `jc dev --json` |
+| `jc <space> <cmd> -- <args>` | `--` 后全部作为目标命令参数透传，不被 jc 解析 | `jc dev sh -- -e "echo hi"` |
 | `jc <alias>` | **向后兼容**：原顶层级名直达（在唯一空间命中才执行；多空间同名报歧义并提示加空间前缀） | `jc vite` |
 
-**缺省空间**：`settings.focusSpace`（UI 当前选中空间）作为 `jc w <cmd>` 的缺省，但**只用于交互 TTY / 面板**；非 TTY（agent / 脚本）**不读焦点态**，必须显式给 `<space>`，避免焦点变化导致同一条命令指向不同目标（对应 nx-kv 的「多义不猜」原则，`src/core/db/migrations/v1.sql:583-589`）。
+**缺省空间**：`settings.focusSpace`（UI 当前选中空间）作为省略 `<space>` 时的缺省（即 `jc <cmd>`），但**只用于交互 TTY / 面板**；非 TTY（agent / 脚本）**不读焦点态**，必须显式给 `<space>`，避免焦点变化导致同一条命令指向不同目标（对应 nx-kv 的「多义不猜」原则，`src/core/db/migrations/v1.sql:583-589`）。
 
 **歧义处理**：
 1. 精确 `name`（大小写不敏感）→ 直接命中；
@@ -406,7 +407,7 @@ CREATE INDEX ix_feedback_created ON feedback (created_at DESC);
 
 **保留字冲突处理**：
 - 空间名保留字：`l`、`list`、`add`、`rm`、`edit`、`help`、`--help`、`--json`、`w`、`serve`、`web`、`mgr`、`r`、`ws`、`adm`（`admin`）、`new`、`ns`。建空间时命中保留字报 `INVALID_INPUT`；命令名保留字仅 `l`/`--help`/`--json` 在 `<cmd>` 位置被拦截（`<space>` 之后的参数按命令名解析，不受顶层保留字影响）。
-- 命名空间别名机制：`namespaces.aliases`（可选 JSON 列）支持 `jc w win ...` 指向 `builtin:w`，与命令 `aliases` 同规则。
+- 命名空间别名机制：`namespaces.aliases`（可选 JSON 列）——**#5 精简已删**（空间个位数、无消费者，`builtin:` 寻址前缀也已取消）；命令级 `aliases` 保留。
 
 ### 4.3 Web 表格展示（列定义与行内操作）
 
@@ -427,8 +428,8 @@ CREATE INDEX ix_feedback_created ON feedback (created_at DESC);
 
 ### 4.4 每行「复制」按钮：定稿内容与理由
 
-- **定稿复制字符串**：`jc w <space> <cmd>`
-  - 例：`jc w dev vite`、`jc w win sys-info`。
+- **定稿复制字符串**：`jc <space> <cmd>`
+  - 例：`jc dev vite`、`jc win sys-info`。
   - **不带**参数占位、**不带**引号、**不带** `--yes`、**不带**说明文字、**不带**换行。
 - **理由**：
   1. agent 直接拿到这条字符串就能在本机 shell 执行并定位到该空间下的具体命令，与面板表格行一一对应；
@@ -449,7 +450,7 @@ CREATE INDEX ix_feedback_created ON feedback (created_at DESC);
 | `NsPicker` 下拉：筛选框 / 图标+名称+计数+当前✓ / 底部「＋新建分组」「管理命名空间」（`src/web/frontend/components/sidebar/ns-picker.tsx:51-138`） | 完全同形，计数换为该空间 `commands` 数量；底部「＋新建空间」「管理空间」 |
 | `#179：namespace = 命名空间切换器，不是一屏叠所有分区；聚焦视图不输出分区头`（`src/web/frontend/components/sidebar/model.ts:391-393, 420-435`） | 选中空间后主区只渲染该空间的单张表，不叠空间分区头 |
 | 持久化「浏览器 localStorage 优先 → settings 表备份」（`src/web/frontend/use-ns-persist.ts:1-66`） | `focusSpace` 写 `settings` 表（真相）+ localStorage 即时缓存；不依赖服务端重启 |
-| CLI 侧 `setting set --sidebarNamespaces '{groups,focus}'`（`src/modules/setting/actions/setting-set.ts:15`） | `jc config set focusSpace <id>` + `jc w <space>` 显式指定，双通道同源 |
+| CLI 侧 `setting set --sidebarNamespaces '{groups,focus}'`（`src/modules/setting/actions/setting-set.ts:15`） | `jc config set focusSpace <id>` + `jc <space>` 显式指定，双通道同源 |
 | 命令表下发（`src/core/command-table.ts:13-33`, `src/core/db/bootstrap.ts:47,69`） | `GET /api/bootstrap` 返回 `{app:{name:'jc',version}, commands:[{id,module,command,usage,http}]}`，与 `jc help` 同源 |
 
 ---
@@ -537,7 +538,7 @@ CREATE INDEX ix_feedback_created ON feedback (created_at DESC);
 ```ts
 // src/modules/commands/service.ts（对外唯一业务入口，CLI 与 HTTP 都只调它）
 export interface NamespaceService {
-  list(): Array<{id:string,name:string,builtin:number,count:number,pinned:number}>;
+  list(): Array<{id:string,builtin:number,count:number}>;   // #5 精简：namespaces 去掉 name/pinned，排序 builtin DESC, id
   get(id: string): Namespace | null;
   create(input: {id,name,pinned?}): Namespace;         // 保留字校验
   rename(id: string, name: string): Namespace;
@@ -551,7 +552,7 @@ export interface CommandService {
   batch(input: {op:'add'|'delete'; items?:CommandInput[]; keys?:string[]}): {added:string[]; removed:number};
   reveal(space: string, key: string, fileRef?:string): {absPath:string; mode:'file'|'dir'};
   run(space: string, key: string, opts?: RunOpts): RunResult;
-  copyText(space: string, key: string): string;         // 返回 `jc w <space> <cmd>`
+  copyText(space: string, key: string): string;         // 返回 `jc <space> <cmd>`
 }
 export interface ExecService {
   expandArgs(cmd: CommandRow, extra: {args?:string[]; fileRefs?:string[]}): {argv:string[]; cwd:string};
@@ -570,15 +571,15 @@ export interface FeedbackService {
 | CLI | HTTP | Web 按钮 / 位置 | 阶段 |
 |---|---|---|---|
 | `jc w` | `GET /api/namespaces` | 空间选择器下拉列表 | P1 |
-| `jc w <space>` | `GET /api/commands?space=<s>` | 选中空间→表格 | P1 |
-| `jc w <space> <cmd>` | `POST /api/commands/:space/:cmd/run` | `启动` | P1 |
-| `jc w <space> <cmd> --reveal` | `POST /api/commands/:space/:cmd/reveal` | `定位` | P2 |
-| `jc w <space> <cmd> --dry-run` | `POST /api/commands/:space/:cmd/dry-run` | `编辑`预览 / 二次确认内容 | P1 |
-| `jc w <space>` 每行复制对应值 | `GET /api/bootstrap`（`commands[]` 同源） | **`复制`** | P1 |
+| `jc <space>` | `GET /api/commands?space=<s>` | 选中空间→表格 | P1 |
+| `jc <space> <cmd>` | `POST /api/commands/:space/:cmd/run` | `启动` | P1 |
+| `jc <space> <cmd> --reveal` | `POST /api/commands/:space/:cmd/reveal` | `定位` | P2 |
+| `jc <space> <cmd> --dry-run` | `POST /api/commands/:space/:cmd/dry-run` | `编辑`预览 / 二次确认内容 | P1 |
+| `jc <space>` 每行复制对应值 | `GET /api/bootstrap`（`commands[]` 同源） | **`复制`** | P1 |
 | `jc ns add / rename / rm / list` | `POST / PUT / DELETE /api/namespaces` | 空间下拉底「＋新建空间」「管理空间」 | P1 |
-| `jc w <space> add <name> ...` / `jc mgr add` | `POST /api/commands` | `＋ 添加` | P1 |
-| `jc w <space> edit <name> ...` | `PUT /api/commands/:space/:cmd` | `编辑` | P1 |
-| `jc w <space> rm <names...>` | `DELETE /api/commands/:space/:cmd` / `POST /api/commands/batch` | `删除` / `删除选中` | P1 |
+| `jc <space> add <name> ...` / `jc mgr add` | `POST /api/commands` | `＋ 添加` | P1 |
+| `jc <space> edit <name> ...` | `PUT /api/commands/:space/:cmd` | `编辑` | P1 |
+| `jc <space> rm <names...>` | `DELETE /api/commands/:space/:cmd` / `POST /api/commands/batch` | `删除` / `删除选中` | P1 |
 | `jc mgr batch add/delete` | `POST /api/commands/batch` | 批量导入 / 批量删除 | P1 |
 | `jc serve [--port] [--no-open]` | `GET /api/bootstrap`, `GET /api/ping` | 面板入口 | P1 |
 | `jc admin backup / restore` | `POST /api/admin/backup`, `POST /api/admin/restore` | 无按钮（CLI only，`http:null`） | P1 |
@@ -656,7 +657,7 @@ export interface FeedbackService {
    - `adm-zip` +69.2ms → `src/shared/backup/zip.ts:9` 静态导入，仅 `mgr backup/restore` 需要。
    - `open` +62.8ms → `src/core/capabilities.ts:17` 静态导入，仅 `w tools` / `serve` 开浏览器需要。
    - `chalk` +41.8ms → `src/cli/{output,repl,router,selector/render}.ts`、`src/core/capabilities.ts` 静态导入；可用无依赖 ANSI 常量替代或用 tsup 拆 chunk 后置加载。
-   - `smol-toml` +40.7ms → `src/core/toml.ts:9` 静态导入；DB 化后内置命令可只在读取 `builtin.toml` 时动态加载，普通 `jc w <space> <cmd>` **完全不碰 TOML**。
+   - `smol-toml` +40.7ms → `src/core/toml.ts:9` 静态导入；DB 化后内置命令可只在读取 `builtin.toml` 时动态加载，普通 `jc <space> <cmd>` **完全不碰 TOML**。
 3. **jc 自身 +81.9ms**：`dist/index.js` 172289 B + `chunk-EPEZZHEW.js` 32362 B 的 ESM 求值 + `cap.parse()` 116 条全量校验。nx-kv 的实证做法（`bin/kv.mjs:36-46`）是**入口极薄 + 动态 import 业务入口**，且 `cmdServe` 内部也全部动态 import（`src/runtime/serve.ts:21-30` 注释「静态引入会让每一条 agent 命令都背上这些模块的加载开销」）。
 
 ### 7.3 可量化方案与目标
@@ -674,7 +675,7 @@ export interface FeedbackService {
 | 指标 | #1 实测 | P1 验收线 | P1 目标 | 测量口径 |
 |---|---:|---:|---:|---|
 | `jc --help` 冷启动中位数 | 521.7ms | **≤ 220ms** | **≤ 180ms** | 见 7.4 |
-| `jc w dev vite` 冷启动（不含目标进程） | ~526ms | ≤ 220ms | ≤ 180ms | 同上，`--dry-run` |
+| `jc dev vite` 冷启动（不含目标进程） | ~526ms | ≤ 220ms | ≤ 180ms | 同上，`--dry-run` |
 | 常驻 serve 下 CRUD 往返（CLI→HTTP→SQLite） | — | ≤ 60ms | ≤ 30ms | 100 次 P50 |
 | 同功能本地 bin vs npx 执行 | 2967ms | ≤ 500ms | ≤ 300ms | 全热 8 次中位数 |
 
@@ -706,10 +707,10 @@ const candidates = [
 
 | # | 分歧点 | 选项 | 推荐 |
 |---|---|---|---|
-| **D1** | `jc w xxx` 精确语法（§4.2） | A. `jc w <space> <cmd> [args...]`（本方案定稿，保留 `w` 作为空间入口）<br>B. `jc w <space>:<cmd>`（单 token）<br>C. `jc <space> <cmd>`（去掉 `w`，但会与现有 `claude`/`happy`/`mgr`/`ws`/`r` 组冲突） | **A**：与主人原文「`jc w xxx`，w 就是其类，xxx 是类下具体命令」字面一致，且与现有 `w` 组平滑过渡 |
+| **D1** | `jc <space> <cmd>` 精确语法（§4.2） | A. `jc w <space> <cmd> [args...]`（本文原推荐，保留 `w` 作为空间入口）<br>B. `jc <space>:<cmd>`（单 token）<br>C. `jc <space> <cmd>`（顶层第一个 token 即空间） | **C（#5 D8 更正）**：`w` 不是命名空间入口；原「与 claude/happy/mgr/ws/r 组冲突」的担忧不成立——现有组本身就是内置空间，`jc w l` 在 C 下仍合法（见 round5 §2.2） |
 | **D2** | 拖拽拿绝对路径的实现（§2.1/§2.2） | A. 纯 Node serve + dropbox 上传桥（拿到的是副本绝对路径）+ `explorer /select` + 原生文件对话框<br>B. 引入 Electron / Tauri 壳拿原生拖放原路径（新增 100MB+ 运行时与打包链）<br>C. 只做「复制文件地址→粘贴」+ `explorer /select`，不做拖拽上传 | **A 先落 P2**；若主人坚持「拖原始文件原路径」，再批 B；若嫌 dropbox 落盘多余，退到 C |
 | **D3** | 内置 116 条 `builtin.toml` 命令如何进空间（§4.1） | A. 首次迁移按 `group` 建成只读 `builtin:*` 空间，与用户空间统一在 `jc.db` 中查询<br>B. 保持 `builtin.toml` 独立只读源，面板只展示用户空间（内置命令继续走旧 `jc mgr`/`jc w` 路径）<br>C. 全量导入为用户可编辑空间，彻底废弃 `builtin.toml` | **A**：服从「三态同构 + 一份数据」，同时不破坏数据/代码分离（内置能力实现仍在代码） |
-| **D4** | 每行「复制」按钮的复制内容（§4.4） | A. `jc w <space> <cmd>`（推荐）<br>B. `jc <cmd>`（更短但跨空间可能歧义）<br>C. 带参数模板 `jc w <space> <cmd> -- <args>` | **A** |
+| **D4** | 每行「复制」按钮的复制内容（§4.4） | A. `jc <space> <cmd>`（推荐，#5 已在面板落地）<br>B. `jc <cmd>`（更短但跨空间可能歧义）<br>C. 带参数模板 `jc <space> <cmd> -- <args>` | **A** |
 | **D5** | SQLite 驱动（§3.1） | A. `node:sqlite`（Node ≥22.13.0，与 nx-kv 完全一致，零新依赖）<br>B. `better-sqlite3`（兼容低版本 Node，但要编译原生模块 + 新增依赖） | **A**：主人要求「同 nx-kv」，且本机 Node 22.23.2 已满足 |
 | **D6** | serve 默认端口 | A. `7878`（紧邻 nx-kv 7877，避开原型 7891）<br>B. 沿用原型 `7891` | **A** |
 | **D7** | P3 是否启用 Bun/SEA/Rust | 按 §7.3 的 M1–M5 实测结果再判；若冷启动仍 >150ms 或有「无 Node 分发」需求才启动 | **先不做**，等 P1 数据 |

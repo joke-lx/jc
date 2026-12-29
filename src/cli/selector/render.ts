@@ -1,7 +1,7 @@
 // src/cli/selector/render.ts
 // Primary-screen selector renderer：不用 alternate screen，finally 可安全恢复终端。
 // 不绑定命令或 alias 形态——消费 SelectorItem 的 label/description/meta 三字段。
-import chalk from 'chalk'
+import { ansi } from '../color.js'
 import type { Writable } from 'stream'
 import type { SelectorState } from './state.js'
 
@@ -48,11 +48,11 @@ export function createSelectorRenderer(output: Writable & { columns?: number }):
           ? visible.map((item, offset) => {
               const absolute = state.scrollOffset + offset
               const marker = absolute === state.highlightedIndex ? '▶' : ' '
-              const meta = item.meta ? chalk.blue(`(${item.meta})`) : ''
+              const meta = item.meta ? ansi.blue(`(${item.meta})`) : ''
               const line = `${marker} ${item.label.padEnd(14)} ${item.description} ${meta}`
-              return absolute === state.highlightedIndex ? chalk.inverse(line) : line
+              return absolute === state.highlightedIndex ? ansi.inverse(line) : line
             })
-          : [chalk.dim('  无匹配项')]),
+          : [ansi.dim('  无匹配项')]),
         '',
         `${state.filteredItems.length}/${state.allItems.length} · ↑↓ 选择 · 输入搜索 · Backspace 删除 · Enter 确认 · Esc 取消`,
       ]

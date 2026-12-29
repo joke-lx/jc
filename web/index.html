@@ -160,7 +160,7 @@ tbody tr.sel .target{color:var(--accent)}
 <header>
   <div class="brand"><b>jc</b></div>
   <div class="spacer"></div>
-  <div class="stat">命令 <b id="statCount">0</b></div>
+  <div class="stat">命令 <b id="statCount">0</b> · 空间 <b id="statSpace">0</b></div>
 </header>
 
 <main>
@@ -185,7 +185,7 @@ tbody tr.sel .target{color:var(--accent)}
       </div>
       <div style="overflow:auto">
         <table>
-          <thead><tr><th style="width:34px"></th><th style="width:140px">alias</th><th>目标</th><th style="width:60px">类型</th><th style="width:96px">标签</th><th style="width:64px">策略</th><th style="width:266px;text-align:right">操作</th></tr></thead>
+          <thead><tr><th style="width:34px"></th><th style="width:70px">空间</th><th style="width:130px">alias</th><th>目标</th><th style="width:60px">类型</th><th style="width:96px">标签</th><th style="width:64px">策略</th><th style="width:266px;text-align:right">操作</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -209,16 +209,16 @@ tbody tr.sel .target{color:var(--accent)}
           <ul class="plan-list" id="planList"></ul>
           <div class="plan-detail" id="planDetail">
             <dl class="kv">
-              <dt>实测基线</dt><dd>jc --help 521.7ms = Node 118.8 + 重依赖 +321.0（systeminformation +208.8）+ 自身 +81.9</dd>
-              <dt>提速路线</dt><dd>懒加载 + serve 常驻 → 目标 ≤180ms（P1 验收 ≤220ms）；serve 下 CRUD ≤30ms</dd>
-              <dt>执行层</dt><dd>本地 bin 直达 ~198ms 代替 npx ~2967ms（15×）；npx 开销与实现语言无关</dd>
+              <dt>实测基线</dt><dd>jc w l 527.6→270.8ms（#5 A/B 实测，25 轮交错中位数）= Node ~128 + 自身 ~89</dd>
+              <dt>提速路线</dt><dd>si/adm-zip/open 懒加载 + chalk 内部 ANSI + TOML memo；smol-toml 保留（builtin.toml 是数据源）；serve 常驻 CRUD ≤30ms</dd>
+              <dt>执行层</dt><dd>npx 直启实测 2620.7ms vs 安装 bin 377.6ms（≈7×）；#1 参考 npx 2967 / bin 198</dd>
               <dt>Rust 边界</dt><dd>命令目录是数据不是代码 → 换 Rust 不丧失运行时可更改性</dd>
-              <dt>存储</dt><dd>~/.jc/jc.db（node:sqlite 同 nx-kv）7 张表，WAL + user_version 迁移链</dd>
-              <dt>空间</dt><dd>jc w &lt;space&gt; &lt;cmd&gt;；namespaces 1:N commands；每行复制 jc w &lt;space&gt; &lt;cmd&gt;</dd>
+              <dt>存储</dt><dd>~/.jc/jc.db（node:sqlite 同 nx-kv）4 张表 meta/settings/namespaces/commands，WAL + user_version 迁移链</dd>
+              <dt>空间</dt><dd>jc &lt;space&gt; &lt;cmd&gt;；现有 5 组即内置空间；每行复制 jc &lt;space&gt; &lt;cmd&gt;</dd>
               <dt>exe 增强</dt><dd>explorer /select 定位 + serve dropbox 上传桥拿绝对路径；原生拖放需 Electron/Tauri 壳</dd>
               <dt>三态同构</dt><dd>CLI / Web / serve 共用 service 层；单 action 声明派生 cli+http（nx-kv 同构）</dd>
             </dl>
-            <p class="src-note">细节全文：<a href="/docs/2026-12-29-jc-nx-redesign.md" target="_blank">2026-12-29-jc-nx-redesign.md</a> · <a href="/docs/2026-12-29-jc-round2-design.md" target="_blank">2026-12-29-jc-round2-design.md</a></p>
+            <p class="src-note">细节全文：<a href="/docs/2026-12-29-jc-nx-redesign.md" target="_blank">2026-12-29-jc-nx-redesign.md</a> · <a href="/docs/2026-12-29-jc-round2-design.md" target="_blank">2026-12-29-jc-round2-design.md</a> · <a href="/docs/2026-12-29-jc-round5-design.md" target="_blank">2026-12-29-jc-round5-design.md</a></p>
           </div>
         </div>
       </section>
@@ -253,6 +253,7 @@ tbody tr.sel .target{color:var(--accent)}
     <div class="modal-h"><h3 id="editTitle">添加</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
     <div class="modal-b">
       <div class="field"><label>alias</label><input type="text" id="fAlias"></div>
+      <div class="field"><label>空间</label><input type="text" id="fSpace" placeholder="dev"></div>
       <div class="field"><label>类型</label><select id="fType"><option>npx</option><option>npm</option><option>exe</option><option>script</option><option>combo</option></select></div>
       <div class="field"><label>目标</label><input type="text" id="fTarget"></div>
       <div class="field"><label>说明</label><input type="text" id="fDesc"></div>
@@ -294,7 +295,8 @@ tbody tr.sel .target{color:var(--accent)}
   function visible() {
     const q = ($('#search').value || '').trim().toLowerCase()
     return items.filter(i => !q ||
-      i.alias.toLowerCase().includes(q) || (i.target||'').toLowerCase().includes(q) ||
+      i.alias.toLowerCase().includes(q) || (i.space||'dev').toLowerCase().includes(q) ||
+      (i.target||'').toLowerCase().includes(q) ||
       (i.desc||'').toLowerCase().includes(q) || (i.tags||[]).join(',').toLowerCase().includes(q))
   }
 
@@ -304,19 +306,21 @@ tbody tr.sel .target{color:var(--accent)}
     body.innerHTML = list.map(i => `
       <tr class="${selected.has(i.alias)?'sel':''}" data-alias="${esc(i.alias)}">
         <td><input type="checkbox" class="ck" data-alias="${esc(i.alias)}" ${selected.has(i.alias)?'checked':''}></td>
+        <td class="mono" style="font-size:11px;color:var(--ink-2)">${esc(i.space||'dev')}</td>
         <td><div class="alias">${esc(i.alias)}</div><div class="desc">${esc(i.desc)}</div></td>
         <td><div class="target" title="${esc(i.target)}">${esc(i.target)}</div></td>
         <td><span class="tag type">${esc(i.type)}</span></td>
         <td>${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</td>
         <td class="mono" style="font-size:11px;color:var(--mid)">${esc(i.strategy)}</td>
         <td><div class="row-actions">
-          <button class="btn sm act-copy" data-alias="${esc(i.alias)}" title="复制 jc w &lt;space&gt; &lt;cmd&gt;"><span class="copy-txt">jc w dev ${esc(i.alias)}</span></button>
+          <button class="btn sm act-copy" data-alias="${esc(i.alias)}" title="复制 jc &lt;space&gt; &lt;cmd&gt;"><span class="copy-txt">jc ${esc(i.space||'dev')} ${esc(i.alias)}</span></button>
           <button class="btn sm primary act-run" data-alias="${esc(i.alias)}">启动</button>
           <button class="btn sm act-edit" data-alias="${esc(i.alias)}">编辑</button>
           <button class="btn sm danger act-del" data-alias="${esc(i.alias)}">删除</button>
         </div></td>
-      </tr>`).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--mid);padding:22px">${items.length ? '无匹配命令' : '列表为空，用右上角「＋ 添加」或「＋ 批量添加」开始'}</td></tr>`
+      </tr>`).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--mid);padding:22px">${items.length ? '无匹配命令' : '列表为空，用右上角「＋ 添加」或「＋ 批量添加」开始'}</td></tr>`
     $('#statCount').textContent = items.length
+    $('#statSpace').textContent = new Set(items.map(i => i.space || 'dev')).size
     $('#selCount').textContent = selected.size
     $('#batchbar').classList.toggle('show', selected.size > 0)
     const allVisible = list.length > 0 && list.every(i => selected.has(i.alias))
@@ -351,9 +355,10 @@ tbody tr.sel .target{color:var(--accent)}
     if (btn.classList.contains('act-run')) return runOne(alias)
   })
 
-  // 每行复制：内容定稿 jc w <space> <cmd>（agent 可直接执行定位）；剪贴板失败降级为选中提示
+  // 每行复制：内容定稿 jc <space> <cmd>（纯命令，agent 可直接执行定位）；剪贴板失败降级为选中提示
   async function copyRow(btn, alias) {
-    const text = 'jc w dev ' + alias
+    const item = items.find(x => x.alias === alias)
+    const text = 'jc ' + (item ? (item.space || 'dev') : '') + ' ' + alias
     let ok = true
     try { await navigator.clipboard.writeText(text) } catch { ok = false }
     if (!ok) {
@@ -408,7 +413,7 @@ tbody tr.sel .target{color:var(--accent)}
     const lines = $('#batchLines').value.split('\n').map(s => s.trim()).filter(Boolean)
     const parsed = lines.map(line => {
       const [alias, type, target, desc] = line.split('|').map(s => (s||'').trim())
-      return { alias, type: type || 'exe', target: target || '', desc: desc || '', strategy:'serial', failPolicy:'stop', tags:[] }
+      return { alias, space: 'dev', type: type || 'exe', target: target || '', desc: desc || '', strategy:'serial', failPolicy:'stop', tags:[] }
     }).filter(x => x.alias)
     if (!parsed.length) return alert('alias 不能为空')
     const d = await api('/api/commands/batch', {
@@ -426,6 +431,7 @@ tbody tr.sel .target{color:var(--accent)}
     $('#editTitle').textContent = alias || '添加'
     $('#fAlias').value = item ? item.alias : ''
     $('#fAlias').disabled = !!alias
+    $('#fSpace').value = item ? (item.space || 'dev') : 'dev'
     $('#fType').value = item ? item.type : 'exe'
     $('#fTarget').value = item ? item.target : ''
     $('#fDesc').value = item ? item.desc : ''
@@ -439,6 +445,7 @@ tbody tr.sel .target{color:var(--accent)}
   $('#btnConfirmEdit').addEventListener('click', async () => {
     const payload = {
       alias: $('#fAlias').value.trim().toLowerCase(),
+      space: ($('#fSpace').value.trim().toLowerCase() || 'dev'),
       type: $('#fType').value, target: $('#fTarget').value.trim(),
       desc: $('#fDesc').value.trim(),
       tags: $('#fTags').value.split(',').map(s=>s.trim()).filter(Boolean),
@@ -458,21 +465,24 @@ tbody tr.sel .target{color:var(--accent)}
   // 每条一句话 + 来源标注，面板不内嵌全文（点「展开」看量化数字，点文档链接看细节）。
   const PLAN = [
     { t: '三态同构', s: 'CLI / Web / serve 共用同一 service 层与同一份 ~/.jc 数据，单 action 声明同时派生 cli 与 http，Web 能做的 CLI 必能做。', src: '#2 §6' },
-    { t: '存储 Lite DB', s: '~/.jc/jc.db（node:sqlite，同 nx-kv 零新依赖），7 张表 namespaces/commands/command_args/exec_history/feedback 等，WAL + user_version 迁移链 + VACUUM INTO 备份。', src: '#2 §3' },
+    { t: '存储 Lite DB', s: '~/.jc/jc.db（node:sqlite，同 nx-kv 零新依赖），#5 精简后 4 张表 meta/settings/namespaces/commands（删 command_args/exec_history/feedback），WAL + user_version 迁移链 + VACUUM INTO 备份。', src: '#5 §1' },
     { t: '性能边界', s: 'jc --help 实测 521.7ms：61% 花在 jc --help 根本用不到的静态重依赖上（systeminformation 单项 +208.8ms）。', src: '#1 §3' },
     { t: 'Rust 边界', s: '命令目录是外部数据不是代码 → 换 Rust 不丧失用户自定义命令的运行时可更改性；会变重编译的只是内置能力实现。', src: '#1 §4' },
-    { t: '启动提速', s: '懒加载 + serve 常驻：目标 jc --help ≤180ms（P1 验收 ≤220ms），serve 下 CRUD ≤30ms；npx 的 3–6s 是执行层成本，换语言不解决。', src: '#2 §7' },
+    { t: '启动提速', s: '#5 已落：si/adm-zip/open 懒加载 + chalk 内部 ANSI + TOML memo，jc w l 527.6→270.8ms（−49%）、mgr list 477.8→214.8ms（−55%）；P1 验收线 ≤220ms 已压线。', src: '#5 §3' },
     { t: 'exe 增强', s: 'explorer /select 定位文件 + serve dropbox 上传桥拿绝对路径；浏览器拿不到原生拖放路径，原生壳需 Electron/Tauri 由主人拍板。', src: '#2 §2' },
-    { t: '空间与 jc w', s: 'jc w <space> <cmd> 定稿语法，namespaces 1:N commands；表格每行复制 jc w <space> <cmd>（纯命令，agent 可直接执行）。', src: '#2 §4' },
-    { t: '量化目标', s: '本地 bin 直达 ~198ms 代替 npx ~2967ms（15×）；P3 是否上 Bun/SEA/Rust 等 P1 数据再判，先不做。', src: '#2 §7/§8' },
+    { t: '空间与语法', s: 'jc <space> <cmd> 定稿语法（#5 纠偏：w 不是命名空间入口，现有 5 组即内置空间）；namespaces 1:N commands，表格每行复制 jc <space> <cmd> 纯命令。', src: '#5 §2' },
+    { t: '量化目标', s: 'npx 直启实测 2620.7ms vs 安装 bin 377.6ms（≈7×）；P3 本地 bin 优先与是否 Bun/SEA/Rust 等 P1 数据再判，先不做。', src: '#5 §3' },
   ]
   function renderPlan() {
+    const docOf = src => src.startsWith('#1') ? '/docs/2026-12-29-jc-nx-redesign.md'
+      : src.startsWith('#5') ? '/docs/2026-12-29-jc-round5-design.md'
+      : '/docs/2026-12-29-jc-round2-design.md'
     $('#planList').innerHTML = PLAN.map(p => `
       <li>
         <div class="pt"><b>${esc(p.t)}</b> · ${esc(p.s)}</div>
-        <span class="plan-src"><a href="${p.src.startsWith('#1') ? '/docs/2026-12-29-jc-nx-redesign.md' : '/docs/2026-12-29-jc-round2-design.md'}" target="_blank" title="打开来源文档">${esc(p.src)}</a></span>
+        <span class="plan-src"><a href="${docOf(p.src)}" target="_blank" title="打开来源文档">${esc(p.src)}</a></span>
       </li>`).join('')
-    $('#planSub').textContent = '要点 ' + PLAN.length + ' 条 · 来自 #1 调研 / #2 定稿'
+    $('#planSub').textContent = '要点 ' + PLAN.length + ' 条 · 来自 #1 调研 / #2 定稿 / #5 实测'
   }
   $('#planToggle').addEventListener('click', () => {
     const card = $('#planCard')
@@ -496,10 +506,11 @@ tbody tr.sel .target{color:var(--accent)}
 
   function commentText() {
     return [
-      '## jc #4 第4轮 — 面板反馈',
+      '## jc #5 第5轮 — 面板反馈',
       '',
-      '1. 方案展示区已以紧凑要点形式回到面板（8 条，含来源标注，可折叠），不动命令表操作。',
-      '2. 当前命令 ' + items.length + ' 条，已选 ' + selected.size + ' 条。',
+      '1. 空间模型上线（表格「空间」列 + 顶栏空间计数），每行复制已改为 jc <space> <cmd> 纯命令。',
+      '2. 方案区要点与 plan-detail 换 #5 实测口径（表结构 4 张、启动 A/B 数字、npx vs bin）。',
+      '3. 当前命令 ' + items.length + ' 条 / 空间 ' + new Set(items.map(i => i.space || 'dev')).size + ' 个，已选 ' + selected.size + ' 条。',
       '',
       '我的补充意见：'
     ].join('\n')

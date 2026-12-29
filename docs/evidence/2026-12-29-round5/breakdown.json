@@ -1,0 +1,42 @@
+{
+  "rounds": 25,
+  "measuredAt": "2026-12-29T13:02:58.876Z",
+  "stages": {
+    "A-node-baseline": {
+      "p50": 150.1,
+      "p90": 170.2,
+      "min": 132.9,
+      "max": 178.6
+    },
+    "B-plus-chalk": {
+      "p50": 193.4,
+      "p90": 212.7,
+      "min": 167.2,
+      "max": 215.6
+    },
+    "C-plus-smol-toml": {
+      "p50": 196.1,
+      "p90": 219.9,
+      "min": 164.6,
+      "max": 229.4
+    },
+    "D-jc-w-l": {
+      "p50": 322.9,
+      "p90": 348.5,
+      "min": 273.7,
+      "max": 372.3
+    },
+    "E-jc-mgr-list": {
+      "p50": 255.4,
+      "p90": 284.3,
+      "min": 221.2,
+      "max": 295.2
+    }
+  },
+  "derived": {
+    "chalkCost": 43.3,
+    "smolTomlCost": 46,
+    "jcMgrListCost": 105.3,
+    "wListPrintCost": 67.5
+  }
+}

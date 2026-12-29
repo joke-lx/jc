@@ -88,7 +88,7 @@ async function executeBackup(args: string[]): Promise<void> {
   }
 
   const file = readRegistry()
-  const zip = createZip()
+  const zip = await createZip()
   const bundledMap = new Map<string, string>()
 
   // 先填 manifest 的占位（bundledMap 空）；下面扫到本地源后再补。

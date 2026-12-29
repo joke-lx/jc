@@ -1,6 +1,6 @@
 // src/shared/system/disk.ts
 // 磁盘 / 文件系统的 manager：把 systeminformation 的 fsSize 结果归一为 GB + 百分比。
-import si from 'systeminformation'
+import { loadSi } from './si.js'
 
 // 单个挂载点的磁盘信息。
 // sizeGB 取整（Math.round）：1 GB 以下的精度对用户决策无意义；整数易读。
@@ -27,6 +27,7 @@ export interface DiskManager {
 
 export class SystemDiskManager implements DiskManager {
   async getInfo(): Promise<DiskInfo[]> {
+    const si = await loadSi()
     const fs = await si.fsSize()
     // 过滤没有 mount 的：tmpfs / overlay / 其它虚拟挂载通常没 mount 点。
     // 保留空字符串 mount（Linux 上偶尔出现），但当前实现选择"完全没 mount"才过滤。
@@ -55,6 +56,7 @@ export class SystemDiskManager implements DiskManager {
   // 简化实现：真实"目录大小"应递归遍历文件系统；当前用挂载点总和近似。
   // 未来若要严格"目录大小"，换 du 实现（systeminformation 没有）。
   async getSize(path: string): Promise<{ sizeMB: number }> {
+    const si = await loadSi()
     const fs = await si.fsSize(path)
     const total = fs.reduce((acc, f) => acc + f.size, 0)
     // 字节 → MB：2 次 1024。

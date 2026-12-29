@@ -1,6 +1,6 @@
 // src/cli/repl.ts
 // 交互式 Shell：TTY 下裸 `jc`（无参）进入。连续执行任意命令，缺参时重试向导。
-import chalk from 'chalk'
+import { ansi } from './color.js'
 import { prompt, _cancelPrompt, isEof, isInteractive, CANCEL_SENTINEL } from '../shared/registry/prompt.js'
 import {
   route, resolveCommand, parseArgs, resolveGroup, listGroupCommands,
@@ -43,7 +43,7 @@ export async function executeReplTokens(tokens: string[], deps: ReplDependencies
       if (picked.command.registryAliasRequired) {
         const items = deps.listItems()
         if (items.length === 0) {
-          console.error(chalk.red('❌ 注册表为空；先用 {cli} mgr add 注册'.replace('{cli}', getCliNameInfo().name)))
+          console.error(ansi.red('❌ 注册表为空；先用 {cli} mgr add 注册'.replace('{cli}', getCliNameInfo().name)))
           return
         }
         const aliasItem = await deps.selectRegistryAlias('已注册 alias', items)
@@ -92,7 +92,7 @@ export async function executeReplTokens(tokens: string[], deps: ReplDependencies
       }
       return
     }
-    console.error(chalk.red('❌'), (err as Error).message)
+    console.error(ansi.red('❌'), (err as Error).message)
   }
 }
 
@@ -116,7 +116,7 @@ export async function runRepl(): Promise<void> {
       try {
         await executeReplTokens(tokenize(line))
       } catch (err) {
-        console.error(chalk.red('❌'), (err as Error).message)
+        console.error(ansi.red('❌'), (err as Error).message)
       }
     }
   } finally {

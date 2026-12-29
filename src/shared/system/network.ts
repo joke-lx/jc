@@ -3,7 +3,7 @@
 // 设计动机：systeminformation 不覆盖 WiFi 密码、代理、跨平台 ping 等场景，
 // 这里用 systeminformation + 各平台原生命令（netsh / ipconfig / ping）混合实现。
 // 与 mgr 抽象层无关：本文件是 system 层，不是 mgr 层；mgr 不消费这里的任何方法。
-import si from 'systeminformation'
+import { loadSi } from './si.js'
 import { execSync } from 'child_process'
 
 export interface NetworkInfo {
@@ -35,6 +35,7 @@ export interface NetworkManager {
 
 export class SystemNetworkManager implements NetworkManager {
   async getNetworkInfo(): Promise<NetworkInfo> {
+    const si = await loadSi()
     const [interfaces, defaultGateway] = await Promise.all([
       si.networkInterfaces(),
       si.networkGatewayDefault(),
@@ -92,6 +93,7 @@ export class SystemNetworkManager implements NetworkManager {
 
   async getWiFiInfo(): Promise<WiFiInfo[]> {
     try {
+      const si = await loadSi()
       const networks = await si.wifiConnections()
       return (networks || []).map(n => ({
         ssid: n.ssid || '',
@@ -151,6 +153,7 @@ export class SystemNetworkManager implements NetworkManager {
   }
 
   async getConnections(): Promise<{ localPort: number; remotePort: number; state: string; pid: number }[]> {
+    const si = await loadSi()
     const data = await si.networkConnections()
     return (data || []).map(c => ({
       localPort: Number(c.localPort) || 0,
@@ -198,6 +201,7 @@ export class SystemNetworkManager implements NetworkManager {
   }
 
   async getMacAddresses(): Promise<{ name: string; mac: string }[]> {
+    const si = await loadSi()
     const ifs = await si.networkInterfaces()
     return (ifs || []).map(i => ({ name: i.iface, mac: i.mac }))
   }

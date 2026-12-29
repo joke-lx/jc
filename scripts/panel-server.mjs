@@ -41,7 +41,7 @@ function loadCommands() {
 
 function saveCommands(items) {
   mkdirSync(TOOL, { recursive: true })
-  writeFileSync(DATA_FILE, JSON.stringify({ version: 2, items }, null, 2), 'utf-8')
+  writeFileSync(DATA_FILE, JSON.stringify({ version: 3, items }, null, 2), 'utf-8')
 }
 
 function send(res, code, body, type = 'application/json; charset=utf-8') {
@@ -140,6 +140,7 @@ const server = createServer(async (req, res) => {
         if (items.some(i => i.alias === alias)) continue
         items.push({
           alias,
+          space: String(raw.space || 'dev').trim().toLowerCase() || 'dev',
           desc: String(raw.desc || ''),
           tags: Array.isArray(raw.tags) ? raw.tags : [],
           type: raw.type || 'exe',
@@ -147,7 +148,6 @@ const server = createServer(async (req, res) => {
           failPolicy: raw.failPolicy || 'stop',
           target: String(raw.target || ''),
           cwd: String(raw.cwd || ''),
-          status: 'active',
         })
         added.push(alias)
       }
@@ -160,8 +160,12 @@ const server = createServer(async (req, res) => {
       const alias = String(patch.alias || '').trim().toLowerCase()
       const idx = items.findIndex(i => i.alias === alias)
       if (idx < 0) return send(res, 404, { ok: false, error: `未找到 ${alias}` })
-      const allowed = ['desc', 'tags', 'type', 'strategy', 'failPolicy', 'target', 'cwd', 'status']
+      const allowed = ['desc', 'tags', 'type', 'strategy', 'failPolicy', 'target', 'cwd']
       for (const k of allowed) if (k in patch) items[idx][k] = patch[k]
+      // space 与 add/batch 同口径归一化，保证每行复制串恒为纯命令 jc <space> <cmd>
+      if ('space' in patch) {
+        items[idx].space = String(patch.space || 'dev').trim().toLowerCase() || 'dev'
+      }
       saveCommands(items)
       return send(res, 200, { ok: true, item: items[idx], items })
     }
@@ -190,6 +194,7 @@ const server = createServer(async (req, res) => {
           if (!alias || items.some(i => i.alias === alias)) continue
           items.push({
             alias,
+            space: String(raw.space || 'dev').trim().toLowerCase() || 'dev',
             desc: String(raw.desc || ''),
             tags: Array.isArray(raw.tags) ? raw.tags : [],
             type: raw.type || 'exe',
@@ -197,7 +202,6 @@ const server = createServer(async (req, res) => {
             failPolicy: raw.failPolicy || 'stop',
             target: String(raw.target || ''),
             cwd: String(raw.cwd || ''),
-            status: 'active',
           })
           added.push(alias)
         }

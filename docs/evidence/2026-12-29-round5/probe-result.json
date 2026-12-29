@@ -1,0 +1,39 @@
+{
+  "startedAt": "2026-12-29T13:33:53.061Z",
+  "port": 7899,
+  "isolatedStore": "C:\\Users\\joke\\orca\\workspaces\\jc\\nxkv-jc-5\\.tool\\probe-round5\\panel-commands.json",
+  "checks": {
+    "panelLoaded": true,
+    "planSectionExists": true,
+    "planSourcesLinkToDocs": true,
+    "planCollapse": true,
+    "planReopen": true,
+    "slimmedTablesInPlan": true,
+    "measuredNumbersInDetail": true,
+    "syntaxInDetail": true,
+    "spaceColumnShown": true,
+    "spaceCountStat": true,
+    "searchFilter": true,
+    "rowCopyPureCommand": true,
+    "copyClickNoError": true,
+    "editOne": true,
+    "batchAdd": true,
+    "newRowCopyPure": true,
+    "batchDelete": true,
+    "runCommand": true,
+    "outputComment": true
+  },
+  "pageErrors": [],
+  "consoleErrors": [],
+  "copyTexts": [
+    "jc dev dev-all",
+    "jc dev vite",
+    "jc dev tsc-watch",
+    "jc gui ggit",
+    "jc build build-ps",
+    "jc win check-bat",
+    "jc nx nxkv"
+  ],
+  "finishedAt": "2026-12-29T13:33:58.459Z",
+  "allPassed": true
+}
