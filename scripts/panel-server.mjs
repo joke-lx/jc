@@ -4,15 +4,16 @@
 import { createServer } from 'node:http'
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const WEB = join(ROOT, 'web')
 const TOOL = join(ROOT, '.tool')
-const DATA_FILE = join(TOOL, 'panel-commands.json')
+const DATA_FILE = process.env.JC_PANEL_DATA || join(TOOL, 'panel-commands.json')
 const SEED_FILE = join(WEB, 'data', 'commands.seed.json')
-const NX_KV_BIN = 'D:/DevProjects/my/github/nx-kv/bin/kv.mjs'
+const NX_KV_BIN = process.env.NX_KV_BIN || 'D:/DevProjects/my/github/nx-kv/bin/kv.mjs'
 const TASK_ID = '1'
 const TASK_KEY = 'ee056326ffb31c91'
 
@@ -97,7 +98,7 @@ function runCommand(item, timeoutMs = 4000) {
 function deriveFeedback(text) {
   const r = spawnSync(process.execPath, [
     NX_KV_BIN, 'localtask', 'feedback',
-    '--id', TASK_ID, '--key', TASK_KEY, '--feedback', text,
+    '--id', TASK_ID, '--key', taskKey(), '--feedback', text,
   ], { encoding: 'utf-8', timeout: 30000 })
   const out = (r.stdout || '').trim()
   const err = (r.stderr || '').trim()
@@ -108,6 +109,16 @@ function deriveFeedback(text) {
     raw: out,
     error: r.status === 0 ? '' : (err || out || `exit ${r.status}`),
   }
+}
+
+// 解析当前仓库的主题 key（nx-kv 用 sha1('|' + cwd.toLowerCase()).slice(0,16) 作为队列身份）。
+// 显式 key 优先；未提供时按 ROOT 推导，避免硬编码一把密钥且保证面板能提交反馈。
+function taskKey() {
+  if (process.env.JC_PANEL_TASK_KEY) return process.env.JC_PANEL_TASK_KEY
+  if (process.env.NX_KV_LOCALTASK_STORE) {
+    return createHash('sha1').update('|' + ROOT.toLowerCase(), 'utf8').digest('hex').slice(0, 16)
+  }
+  return TASK_KEY
 }
 
 const server = createServer(async (req, res) => {
@@ -212,6 +223,7 @@ const server = createServer(async (req, res) => {
 
     // ---- 静态文件 ----
     const rel = path === '/' ? 'index.html' : path.replace(/^\/+/, '')
+    if (rel === 'favicon.ico') return send(res, 204, '')
     const file = resolve(WEB, rel)
     if (!file.startsWith(WEB)) return send(res, 403, 'forbidden', 'text/plain; charset=utf-8')
     if (!existsSync(file)) return send(res, 404, 'not found', 'text/plain; charset=utf-8')
