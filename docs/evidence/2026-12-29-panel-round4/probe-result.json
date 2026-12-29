@@ -1,0 +1,88 @@
+{
+  "startedAt": "2026-12-29T10:32:39.414Z",
+  "port": 7893,
+  "isolatedStore": "C:\\Users\\joke\\orca\\workspaces\\jc\\nxkv-jc-4\\.tool\\probe-store4\\localtasks.json",
+  "checks": {
+    "panelLoaded": {
+      "ok": true,
+      "initialRows": 7
+    },
+    "planSectionExists": {
+      "ok": true,
+      "planItems": 8,
+      "sub": "要点 8 条 · 来自 #1 调研 / #2 定稿",
+      "keywordsPresent": 8
+    },
+    "planSourcesLinkToDocs": {
+      "ok": true,
+      "hrefs": [
+        "/docs/2026-12-29-jc-round2-design.md",
+        "/docs/2026-12-29-jc-round2-design.md",
+        "/docs/2026-12-29-jc-nx-redesign.md",
+        "/docs/2026-12-29-jc-nx-redesign.md",
+        "/docs/2026-12-29-jc-round2-design.md",
+        "/docs/2026-12-29-jc-round2-design.md",
+        "/docs/2026-12-29-jc-round2-design.md",
+        "/docs/2026-12-29-jc-round2-design.md",
+        "/docs/2026-12-29-jc-nx-redesign.md",
+        "/docs/2026-12-29-jc-round2-design.md"
+      ],
+      "doc1Bytes": 14585,
+      "doc2Bytes": 49127
+    },
+    "planCollapse": {
+      "ok": true,
+      "collapsed": true,
+      "reopened": true
+    },
+    "searchFilter": {
+      "ok": true,
+      "filtered": 1
+    },
+    "batchAddDelete": {
+      "ok": true,
+      "before": 7,
+      "afterRoundtrip": 7
+    },
+    "editOne": {
+      "ok": true,
+      "edited": "tsc-watch"
+    },
+    "rowCopyButton": {
+      "ok": true,
+      "copied": "jc w dev nxkv"
+    },
+    "runCommand": {
+      "ok": true,
+      "output": "[nxkv] exit=1 elapsed=3652ms\n未知命令: --version\n运行 nx-kv help 查看用法"
+    },
+    "outputComment": {
+      "ok": true,
+      "length": 99
+    },
+    "submitFeedback": {
+      "ok": true,
+      "message": "已提交 #6"
+    },
+    "noSideBorderHighlight": {
+      "ok": true,
+      "violations": 0
+    },
+    "noBlackBackground": {
+      "ok": true,
+      "violations": 0
+    },
+    "screenshotEvidence": {
+      "ok": true,
+      "saved": [
+        "01-panel-overview.png",
+        "02-panel-collapsed.png"
+      ]
+    }
+  },
+  "errors": [],
+  "seed": "ok",
+  "pageErrors": [],
+  "finishedAt": "2026-12-29T10:32:54.486Z",
+  "allGreen": true
+}

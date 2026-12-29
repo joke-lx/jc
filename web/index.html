@@ -55,19 +55,23 @@ main{max-width:1440px;margin:0 auto;padding:18px 22px 40px;display:flex;flex-dir
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 11px;
   border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink-2);
-  font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-.btn:hover{background:var(--hover);color:var(--ink)}
+  font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:background .12s ease,border-color .12s ease,color .12s ease}
+.btn:hover{background:var(--hover);color:var(--ink);border-color:#d4d1c9}
+.btn:active{background:var(--soft-2)}
 .btn.primary{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
-.btn.primary:hover{filter:brightness(.98)}
+.btn.primary:hover{filter:brightness(.97)}
 .btn.blue{background:var(--accent-blue-soft);color:var(--accent-blue);border-color:#d6e1ec}
 .btn.danger{background:var(--danger-soft);color:var(--danger);border-color:#f0cfcd}
-.btn.danger:hover{filter:brightness(.98)}
+.btn.danger:hover{filter:brightness(.97)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.sm{height:24px;padding:0 8px;font-size:11px}
 
 input[type=text],input[type=search],select,textarea{background:var(--paper);border:1px solid var(--line);
-  border-radius:6px;padding:5px 8px;font-size:12px;min-width:0}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-line)}
+  border-radius:6px;padding:5px 8px;font-size:12px;min-width:0;
+  transition:border-color .12s ease,background .12s ease}
+input:hover:not(:focus),select:hover:not(:focus),textarea:hover:not(:focus){border-color:#d4d1c9}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-line);background:var(--paper)}
 input[type=checkbox]{accent-color:var(--accent);cursor:pointer;width:14px;height:14px}
 textarea{resize:vertical;line-height:1.6;width:100%}
 
@@ -84,16 +88,20 @@ thead th{text-align:left;font:650 11px var(--label);color:var(--mid);background:
   padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 tbody td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr:last-child td{border-bottom:0}
+tbody tr{transition:background .1s ease}
 tbody tr:hover{background:var(--soft)}
 tbody tr.sel{background:var(--accent-soft);color:var(--accent)}
 tbody tr.sel .alias{color:var(--accent)}
 tbody tr.sel .target{color:var(--accent)}
 .alias{font-family:var(--mono);font-weight:650;font-size:12px;color:var(--ink);white-space:nowrap}
 .desc{font-size:11.5px;color:var(--mid);margin-top:1px}
-.target{font-family:var(--mono);font-size:11px;color:var(--ink-2);max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.target{font-family:var(--mono);font-size:11px;color:var(--ink-2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--soft-2);color:var(--mid);margin-right:4px;white-space:nowrap}
 .tag.type{background:var(--accent-blue-soft);color:var(--accent-blue)}
-.row-actions{display:flex;gap:4px;justify-content:flex-end}
+.row-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
+.copy-txt{font-family:var(--mono);font-size:10.5px;color:var(--mid);max-width:104px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.tr-copied{color:var(--accent) !important;border-color:var(--accent-line) !important;background:var(--accent-soft) !important}
 
 .output{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius-sm);
   padding:9px 11px;font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap;
@@ -105,6 +113,33 @@ tbody tr.sel .target{color:var(--accent)}
 .feedback-msg{font-size:11.5px;margin-top:8px;color:var(--mid)}
 .feedback-msg.ok{color:var(--accent)}
 .feedback-msg.err{color:var(--danger)}
+
+/* ---- 方案展示区（紧凑要点，可折叠；无侧边 border 高亮、无黑底色块） ---- */
+.plan-toggle{display:flex;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer}
+.plan-toggle h2{transition:color .12s ease}
+.plan-toggle:hover h2{color:var(--accent)}
+.plan-caret{display:inline-block;font-size:10px;color:var(--mid);transition:transform .15s ease;transform-origin:center}
+.plan-open .plan-caret{transform:rotate(90deg)}
+#planCard:not(.plan-open) #planBody{display:none}
+.plan-sub{font-size:11px;color:var(--mid);font-weight:400}
+.plan-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.plan-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:baseline;
+  padding:7px 2px;border-bottom:1px solid var(--soft-2);font-size:12px}
+.plan-list li:last-child{border-bottom:0}
+.plan-list li b{color:var(--ink);font-weight:650}
+.plan-list .pt{color:var(--ink-2)}
+.plan-src{font-size:10.5px;color:var(--mid);white-space:nowrap}
+.plan-src a{color:var(--mid);text-decoration:none;border-bottom:1px dotted var(--line)}
+.plan-src a:hover{color:var(--accent);border-bottom-color:var(--accent-line)}
+.plan-detail{display:none;padding:8px 2px 2px;font-size:11.5px;color:var(--ink-2);
+  border-top:1px solid var(--soft-2)}
+#planCard.plan-open .plan-detail{display:block}
+.plan-detail .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;padding:0}
+.plan-detail .kv dt{color:var(--mid);white-space:nowrap}
+.plan-detail .kv dd{margin:0;font-family:var(--mono);font-size:11px}
+.plan-detail .src-note{margin:8px 0 0;font-size:11px;color:var(--mid)}
+.plan-detail .src-note a{color:var(--accent-blue);text-decoration:none;border-bottom:1px dotted var(--accent-blue-soft)}
+.plan-detail .src-note a:hover{border-bottom-style:solid}
 
 .mask{display:none;position:fixed;inset:0;background:rgba(22,24,28,.24);z-index:20;align-items:center;justify-content:center}
 .mask.show{display:flex}
@@ -150,7 +185,7 @@ tbody tr.sel .target{color:var(--accent)}
       </div>
       <div style="overflow:auto">
         <table>
-          <thead><tr><th style="width:34px"></th><th style="width:150px">alias</th><th>目标</th><th style="width:66px">类型</th><th style="width:106px">标签</th><th style="width:64px">策略</th><th style="width:168px;text-align:right">操作</th></tr></thead>
+          <thead><tr><th style="width:34px"></th><th style="width:140px">alias</th><th>目标</th><th style="width:60px">类型</th><th style="width:96px">标签</th><th style="width:64px">策略</th><th style="width:266px;text-align:right">操作</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -160,6 +195,34 @@ tbody tr.sel .target{color:var(--accent)}
     </section>
 
     <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card" id="planCard">
+        <div class="card-h">
+          <button class="plan-toggle" id="planToggle" aria-expanded="true" aria-controls="planBody">
+            <span class="plan-caret" aria-hidden="true">▶</span>
+            <h2>重构方案</h2>
+          </button>
+          <span class="plan-sub" id="planSub"></span>
+          <div class="grow"></div>
+          <button class="btn sm" id="btnPlanCopy">复制要点</button>
+        </div>
+        <div class="card-b" id="planBody" style="padding-top:6px">
+          <ul class="plan-list" id="planList"></ul>
+          <div class="plan-detail" id="planDetail">
+            <dl class="kv">
+              <dt>实测基线</dt><dd>jc --help 521.7ms = Node 118.8 + 重依赖 +321.0（systeminformation +208.8）+ 自身 +81.9</dd>
+              <dt>提速路线</dt><dd>懒加载 + serve 常驻 → 目标 ≤180ms（P1 验收 ≤220ms）；serve 下 CRUD ≤30ms</dd>
+              <dt>执行层</dt><dd>本地 bin 直达 ~198ms 代替 npx ~2967ms（15×）；npx 开销与实现语言无关</dd>
+              <dt>Rust 边界</dt><dd>命令目录是数据不是代码 → 换 Rust 不丧失运行时可更改性</dd>
+              <dt>存储</dt><dd>~/.jc/jc.db（node:sqlite 同 nx-kv）7 张表，WAL + user_version 迁移链</dd>
+              <dt>空间</dt><dd>jc w &lt;space&gt; &lt;cmd&gt;；namespaces 1:N commands；每行复制 jc w &lt;space&gt; &lt;cmd&gt;</dd>
+              <dt>exe 增强</dt><dd>explorer /select 定位 + serve dropbox 上传桥拿绝对路径；原生拖放需 Electron/Tauri 壳</dd>
+              <dt>三态同构</dt><dd>CLI / Web / serve 共用 service 层；单 action 声明派生 cli+http（nx-kv 同构）</dd>
+            </dl>
+            <p class="src-note">细节全文：<a href="/docs/2026-12-29-jc-nx-redesign.md" target="_blank">2026-12-29-jc-nx-redesign.md</a> · <a href="/docs/2026-12-29-jc-round2-design.md" target="_blank">2026-12-29-jc-round2-design.md</a></p>
+          </div>
+        </div>
+      </section>
+
       <section class="card feedback">
         <div class="card-h"><h2>反馈</h2></div>
         <div class="card-b">
@@ -247,11 +310,12 @@ tbody tr.sel .target{color:var(--accent)}
         <td>${(i.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</td>
         <td class="mono" style="font-size:11px;color:var(--mid)">${esc(i.strategy)}</td>
         <td><div class="row-actions">
+          <button class="btn sm act-copy" data-alias="${esc(i.alias)}" title="复制 jc w &lt;space&gt; &lt;cmd&gt;"><span class="copy-txt">jc w dev ${esc(i.alias)}</span></button>
           <button class="btn sm primary act-run" data-alias="${esc(i.alias)}">启动</button>
           <button class="btn sm act-edit" data-alias="${esc(i.alias)}">编辑</button>
           <button class="btn sm danger act-del" data-alias="${esc(i.alias)}">删除</button>
         </div></td>
-      </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--mid);padding:22px">无匹配命令</td></tr>'
+      </tr>`).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--mid);padding:22px">${items.length ? '无匹配命令' : '列表为空，用右上角「＋ 添加」或「＋ 批量添加」开始'}</td></tr>`
     $('#statCount').textContent = items.length
     $('#selCount').textContent = selected.size
     $('#batchbar').classList.toggle('show', selected.size > 0)
@@ -283,8 +347,27 @@ tbody tr.sel .target{color:var(--accent)}
       $('#output').textContent = '已删 1'
       return
     }
+    if (btn.classList.contains('act-copy')) return copyRow(btn, alias)
     if (btn.classList.contains('act-run')) return runOne(alias)
   })
+
+  // 每行复制：内容定稿 jc w <space> <cmd>（agent 可直接执行定位）；剪贴板失败降级为选中提示
+  async function copyRow(btn, alias) {
+    const text = 'jc w dev ' + alias
+    let ok = true
+    try { await navigator.clipboard.writeText(text) } catch { ok = false }
+    if (!ok) {
+      const range = document.createRange()
+      range.selectNodeContents(btn)
+      const sel = getSelection()
+      sel.removeAllRanges(); sel.addRange(range)
+    }
+    const label = btn.querySelector('.copy-txt')
+    const prev = label.textContent
+    label.textContent = ok ? '已复制' : '请 Ctrl+C'
+    btn.classList.add('tr-copied')
+    setTimeout(() => { label.textContent = prev; btn.classList.remove('tr-copied') }, 1200)
+  }
 
   async function runOne(alias) {
     $('#output').textContent = ''
@@ -370,11 +453,52 @@ tbody tr.sel .target{color:var(--accent)}
     await load()
   })
 
+  // ---- 方案展示区 ----
+  // 要点提炼自 docs/2026-12-29-jc-nx-redesign.md（#1）与 docs/2026-12-29-jc-round2-design.md（#2）；
+  // 每条一句话 + 来源标注，面板不内嵌全文（点「展开」看量化数字，点文档链接看细节）。
+  const PLAN = [
+    { t: '三态同构', s: 'CLI / Web / serve 共用同一 service 层与同一份 ~/.jc 数据，单 action 声明同时派生 cli 与 http，Web 能做的 CLI 必能做。', src: '#2 §6' },
+    { t: '存储 Lite DB', s: '~/.jc/jc.db（node:sqlite，同 nx-kv 零新依赖），7 张表 namespaces/commands/command_args/exec_history/feedback 等，WAL + user_version 迁移链 + VACUUM INTO 备份。', src: '#2 §3' },
+    { t: '性能边界', s: 'jc --help 实测 521.7ms：61% 花在 jc --help 根本用不到的静态重依赖上（systeminformation 单项 +208.8ms）。', src: '#1 §3' },
+    { t: 'Rust 边界', s: '命令目录是外部数据不是代码 → 换 Rust 不丧失用户自定义命令的运行时可更改性；会变重编译的只是内置能力实现。', src: '#1 §4' },
+    { t: '启动提速', s: '懒加载 + serve 常驻：目标 jc --help ≤180ms（P1 验收 ≤220ms），serve 下 CRUD ≤30ms；npx 的 3–6s 是执行层成本，换语言不解决。', src: '#2 §7' },
+    { t: 'exe 增强', s: 'explorer /select 定位文件 + serve dropbox 上传桥拿绝对路径；浏览器拿不到原生拖放路径，原生壳需 Electron/Tauri 由主人拍板。', src: '#2 §2' },
+    { t: '空间与 jc w', s: 'jc w <space> <cmd> 定稿语法，namespaces 1:N commands；表格每行复制 jc w <space> <cmd>（纯命令，agent 可直接执行）。', src: '#2 §4' },
+    { t: '量化目标', s: '本地 bin 直达 ~198ms 代替 npx ~2967ms（15×）；P3 是否上 Bun/SEA/Rust 等 P1 数据再判，先不做。', src: '#2 §7/§8' },
+  ]
+  function renderPlan() {
+    $('#planList').innerHTML = PLAN.map(p => `
+      <li>
+        <div class="pt"><b>${esc(p.t)}</b> · ${esc(p.s)}</div>
+        <span class="plan-src"><a href="${p.src.startsWith('#1') ? '/docs/2026-12-29-jc-nx-redesign.md' : '/docs/2026-12-29-jc-round2-design.md'}" target="_blank" title="打开来源文档">${esc(p.src)}</a></span>
+      </li>`).join('')
+    $('#planSub').textContent = '要点 ' + PLAN.length + ' 条 · 来自 #1 调研 / #2 定稿'
+  }
+  $('#planToggle').addEventListener('click', () => {
+    const card = $('#planCard')
+    const open = card.classList.toggle('plan-open')
+    $('#planToggle').setAttribute('aria-expanded', String(open))
+  })
+  $('#btnPlanCopy').addEventListener('click', async () => {
+    const text = PLAN.map(p => `- ${p.t}：${p.s}（${p.src}）`).join('\n')
+    const msg = $('#feedbackMsg')
+    try {
+      await navigator.clipboard.writeText(text)
+      msg.className = 'feedback-msg ok'; msg.textContent = '方案要点已复制'
+    } catch {
+      $('#feedbackText').value = text
+      msg.className = 'feedback-msg'; msg.textContent = '已填入反馈框'
+    }
+    setTimeout(() => { msg.textContent = '' }, 2500)
+  })
+  renderPlan()
+  $('#planCard').classList.add('plan-open')
+
   function commentText() {
     return [
-      '## jc #3 第3轮 — 面板反馈',
+      '## jc #4 第4轮 — 面板反馈',
       '',
-      '1. 面板已按 UI 极简清理，仅保留命令表、输出区与反馈。',
+      '1. 方案展示区已以紧凑要点形式回到面板（8 条，含来源标注，可折叠），不动命令表操作。',
       '2. 当前命令 ' + items.length + ' 条，已选 ' + selected.size + ' 条。',
       '',
       '我的补充意见：'

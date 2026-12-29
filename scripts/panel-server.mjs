@@ -14,7 +14,7 @@ const TOOL = join(ROOT, '.tool')
 const DATA_FILE = process.env.JC_PANEL_DATA || join(TOOL, 'panel-commands.json')
 const SEED_FILE = join(WEB, 'data', 'commands.seed.json')
 const NX_KV_BIN = process.env.NX_KV_BIN || 'D:/DevProjects/my/github/nx-kv/bin/kv.mjs'
-const TASK_ID = '1'
+const TASK_ID = process.env.JC_PANEL_TASK_ID || '1'
 const TASK_KEY = 'ee056326ffb31c91'
 
 // --port <n> 覆盖默认 7891
@@ -220,6 +220,15 @@ const server = createServer(async (req, res) => {
       return send(res, r.ok ? 200 : 500, r)
     }
     if (path === '/api/health') return send(res, 200, { ok: true, port: PORT })
+
+    // ---- 方案文档只读（限定 docs/ 顶层 *.md，面板方案区「来源」链接的目标）----
+    if (path.startsWith('/docs/') && req.method === 'GET') {
+      const rel = path.replace(/^\/docs\//, '')
+      if (!/^[\w.-]+\.md$/.test(rel)) return send(res, 403, 'forbidden', 'text/plain; charset=utf-8')
+      const file = join(ROOT, 'docs', rel)
+      if (!existsSync(file)) return send(res, 404, 'not found', 'text/plain; charset=utf-8')
+      return send(res, 200, readFileSync(file), 'text/plain; charset=utf-8')
+    }
 
     // ---- 静态文件 ----
     const rel = path === '/' ? 'index.html' : path.replace(/^\/+/, '')
