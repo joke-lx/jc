@@ -13,6 +13,9 @@
 import * as configModule from '../shared/config-store.js'
 import type * as configTypes from '../shared/config-store.js'
 import type { Services } from '../modules/commands/service.js'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** 项目级依赖清单：key → 类型。新依赖在此加字段。 */
 export interface DependencyMap {
@@ -20,6 +23,27 @@ export interface DependencyMap {
   config: typeof configTypes
   /** 命令目录 service 层（懒加载工厂：调用时才打开 SQLite）。 */
   services: () => Promise<Services>
+  /** 包信息（name/version，/api/bootstrap 认领签名用；向上找 je-cd 的 package.json）。 */
+  appInfo: () => { name: string; version: string }
+}
+
+/** 包信息实现：从 runtime 所在目录向上找 je-cd 的 package.json（dist 与 src 均适用）。
+ * name 固定 'jc'（CLI 对外名，认领签名契约，scripts/dev.mjs 据此判定端口归属）；version 取 package.json。 */
+function readAppInfo(): { name: string; version: string } {
+  let dir = dirname(fileURLToPath(import.meta.url))
+  for (let i = 0; i < 8; i++) {
+    const pkgPath = join(dir, 'package.json')
+    if (existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as { name?: string; version?: string }
+        if (pkg.name === 'je-cd') return { name: 'jc', version: pkg.version || '' }
+      } catch { /* 继续向上 */ }
+    }
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return { name: 'jc', version: '' }
 }
 
 export class Container {
@@ -40,11 +64,17 @@ export class Container {
     }
     return this.providers.get(key) as DependencyMap[K]
   }
+
+  /** 实例化一个以 Container 为构造参数的类（action 类的统一创建入口，对齐 nx-kv container.create）。 */
+  create<T>(Ctor: new (deps: Container) => T): T {
+    return new Ctor(this)
+  }
 }
 
 /** 进程级默认容器：共享依赖在这里注册一次，全项目可用。 */
 export const container = new Container()
   .register('config', configModule)
+  .register('appInfo', readAppInfo)
   .register('services', async () => {
     const { openServices } = await import('../modules/commands/service.js')
     return openServices()

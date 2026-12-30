@@ -35,7 +35,8 @@
     "adm-zip": "^0.6.0",
     "open": "^10.1.0",
     "smol-toml": "^1.7.1",
-    "systeminformation": "^5.25.11"
+    "systeminformation": "^5.25.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

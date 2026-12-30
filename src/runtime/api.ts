@@ -1,13 +1,16 @@
 // src/runtime/api.ts
-// 面板 HTTP 路由：/api/* 全在这里。
+// 面板 HTTP 路由层：路由表由 action.http **编译而来**，与 CLI 同源——没有手写路由，
+// 所以「面板上有按钮、action 清单里没声明」在结构上不可能发生（对齐 nx-kv src/runtime/api.ts）。
 //
-// 对齐 nx-kv src/runtime/api.ts（HTTP 路由层）：本文件**只认路由**，
-// 领域行为全部走 src/modules/commands/service 层（三态同构：CLI ↔ serve 路由 ↔ Web 按钮同一 service）。
-// 面板字段的映射在 modules/commands/ui/wire.ts，路由不认识字段名。
+// ApiRouter 在构造期把注册表的 actions 编译成排好序的路由表；handle() 是 server 的
+// /api/* 入口——一次编译，常驻复用。命中即执行（zod 校验 → run → respond 映射）；
+// 未命中返回 false，调用方（server.ts）继续兜静态文件（未知的 /api/* 由此落 404 'not found'）。
+// 领域行为全部走 src/modules/<domain>/service 层（三态同构：CLI ↔ serve 路由 ↔ Web 按钮同一 service）。
+// 面板字段的映射（toWire/fromWire）在 modules/commands/ui/wire.ts，路由不认识字段名。
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { isStoreError } from '../core/db/errors.js'
-import { fromWire, toWire } from '../modules/commands/ui/wire.js'
-import type { Services } from '../modules/commands/service.js'
+import { ZodError, type ZodType } from 'zod'
+import { isStoreError, StoreError } from '../core/db/errors.js'
+import type { BoundAction } from './action-decorator.js'
 
 export function send(res: ServerResponse, code: number, body: unknown, type = 'application/json; charset=utf-8'): void {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' })
@@ -37,131 +40,114 @@ export function errorStatus(e: unknown): number {
   return 500
 }
 
-export interface ApiContext {
-  /** 包根 */
-  pkgRoot: string
-  /** 包版本号（/api/bootstrap 认领签名用） */
-  appVersion: string
+/** 把 zod 校验失败翻译成 StoreError（INVALID_INPUT → 400），错误信息带字段路径。 */
+function invalidInputOf(e: ZodError, usage: string): StoreError {
+  const first = e.issues[0]
+  const where = first ? first.path.join('.') : ''
+  return new StoreError('INVALID_INPUT', `${usage}${where ? `（字段: ${where}）` : ''}: ${first?.message ?? '入参不合法'}`)
+}
+
+interface RouteEntry {
+  action: BoundAction
+  method: string
+  keys: string[]
+  regex: RegExp
+}
+
+// 编译 [METHOD, '/api/x/:id'] → 正则 + 路径参数名（对齐 nx-kv compileRoute 的输出形状）。
+function compileRoute([method, pattern]: readonly [string, string]): { method: string; keys: string[]; regex: RegExp } {
+  const keys: string[] = []
+  const source = pattern
+    .split('/')
+    .map(seg => {
+      if (!seg.startsWith(':')) return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      keys.push(seg.slice(1))
+      return '([^/]+)'
+    })
+    .join('/')
+  return { method: method.toUpperCase(), keys, regex: new RegExp(`^${source}$`) }
+}
+
+// 逐段比较两条模式，决定谁该先匹配：**字面量段优先于参数段**，段数多的优先。
+// 排序后声明顺序不再影响匹配结果（对齐 nx-kv compareRoutes）。
+function compareRoutes(a: RouteEntry, b: RouteEntry): number {
+  const pa = a.regex.source.split('/')
+  const pb = b.regex.source.split('/')
+  for (let i = 0; i < Math.min(pa.length, pb.length); i++) {
+    const litA = pa[i] !== '([^/]+)'
+    const litB = pb[i] !== '([^/]+)'
+    if (litA !== litB) return litA ? -1 : 1
+  }
+  return pb.length - pa.length
+}
+
+export class ApiRouter {
+  private readonly routes: RouteEntry[]
+
+  constructor(actions: readonly BoundAction[]) {
+    this.routes = actions
+      .filter((a): a is BoundAction & { http: readonly [string, string] } => a.http !== null)
+      .map(action => ({ action, ...compileRoute(action.http) }))
+      .sort(compareRoutes)
+  }
+
+  /**
+   * server 的 /api/* 入口：逐条尝试路由表，命中即执行并回 JSON。
+   * 返回 false = 无路由命中（调用方兜静态文件）。
+   */
+  async handle(req: IncomingMessage, res: ServerResponse, url: URL, path: string): Promise<boolean> {
+    const method = (req.method || 'GET').toUpperCase()
+
+    for (const route of this.routes) {
+      if (route.method !== method) continue
+      const m = route.regex.exec(path)
+      if (!m) continue
+
+      try {
+        const raw: Record<string, unknown> = {}
+        route.keys.forEach((k, i) => {
+          raw[k] = decodeURIComponent(m[i + 1]!)
+        })
+        // query 与 body 合一（后者覆盖前者）：GET/HEAD 只有 query；DELETE 的
+        // legacy 契约（?space=&name=）靠 query 面保持。
+        for (const [k, v] of url.searchParams) {
+          raw[k] = k in raw && Array.isArray(raw[k]) ? [...(raw[k] as unknown[]), v] : k in raw ? [raw[k], v] : v
+        }
+        if (method !== 'GET' && method !== 'HEAD') {
+          Object.assign(raw, await bodyOf(req).catch(() => ({})))
+        }
+
+        const data = await runAction(route.action, raw, 'http')
+        send(res, 200, route.action.respond ? route.action.respond(data) : { ok: true, data })
+      } catch (err) {
+        // 错误码 → HTTP 状态只在这一处映射（core/db/errors.ts 提供表）
+        send(res, errorStatus(err), { ok: false, error: (err as Error).message })
+      }
+      return true
+    }
+
+    return false
+  }
 }
 
 /**
- * 处理 /api/* 路由。
- * 返回 true = 本路由已响应（调用方不要再兜静态文件）；false = 不归本层管。
+ * action 的统一执行入口（HTTP 与 CLI 共用）：布线归一（布尔旗标）→ zod 校验 → run。
+ * 归一规则：flags 声明里的字段，字符串 '1'/'true' → true、'0'/'false' → false
+ * （HTTP query 面全是字符串，legacy `force=1` 契约由这一步承接）。
  */
-export async function handleApi(
-  req: IncomingMessage,
-  res: ServerResponse,
-  url: URL,
-  path: string,
-  svc: Services,
-  ctx: ApiContext,
-): Promise<boolean> {
-  const { cmd, ns } = svc
-
-  // ---- 命令 CRUD ----
-  if (path === '/api/commands' && req.method === 'GET') {
-    const q = url.searchParams.get('q') || undefined
-    const space = url.searchParams.get('space')
-    const items = (space ? cmd.list(space, { q }) : cmd.listAll({ q })).map(toWire)
-    send(res, 200, { ok: true, items })
-    return true
+export async function runAction(action: BoundAction, raw: Record<string, unknown>, transport: 'http' | 'cli'): Promise<unknown> {
+  const input: Record<string, unknown> = { ...raw }
+  for (const name of action.flags ?? []) {
+    const v = input[name]
+    if (v === '1' || v === 'true') input[name] = true
+    else if (v === '0' || v === 'false') input[name] = false
   }
-  if (path === '/api/commands' && req.method === 'POST') {
-    const body = await bodyOf(req)
-    const list = Array.isArray(body.items) ? (body.items as Record<string, unknown>[]) : [body]
-    const added: string[] = []
-    for (const raw of list) {
-      const row = cmd.create(fromWire(raw))
-      added.push(`${row.namespace_id}/${row.name}`)
-    }
-    send(res, 200, { ok: true, added, items: cmd.listAll().map(toWire) })
-    return true
+  let parsed: unknown
+  try {
+    parsed = (action.input as ZodType).parse(input)
+  } catch (e) {
+    if (e instanceof ZodError) throw invalidInputOf(e, `${action.id} 入参不合法`)
+    throw e
   }
-  if (path === '/api/commands' && req.method === 'PUT') {
-    const patch = await bodyOf(req)
-    const space = String(patch.space || '')
-    const key = String(patch.name || patch.alias || '')
-    if (!space || !key) { send(res, 400, { ok: false, error: '需要 space 与 name' }); return true }
-    const clean: Record<string, unknown> = { ...patch }
-    delete clean.space
-    delete clean.name
-    delete clean.alias
-    const row = cmd.update(space, key, clean)
-    send(res, 200, { ok: true, item: toWire(row), items: cmd.listAll().map(toWire) })
-    return true
-  }
-  if (path === '/api/commands' && req.method === 'DELETE') {
-    const space = url.searchParams.get('space') || 'default'
-    const names = url.searchParams.getAll('name')
-    const removed = cmd.remove(space, names)
-    send(res, 200, { ok: true, removed, items: cmd.listAll().map(toWire) })
-    return true
-  }
-  if (path === '/api/commands/batch' && req.method === 'POST') {
-    const body = await bodyOf(req)
-    if (body.op === 'delete') {
-      const groups = new Map<string, string[]>()
-      for (const it of (body.items ?? []) as Array<Record<string, unknown>>) {
-        const s = String(it.space || '')
-        const n = String(it.name || it.alias || '')
-        if (!s || !n) continue
-        groups.set(s, [...(groups.get(s) ?? []), n])
-      }
-      let removed = 0
-      for (const [s, names] of groups) removed += cmd.remove(s, names)
-      send(res, 200, { ok: true, removed, items: cmd.listAll().map(toWire) })
-      return true
-    }
-    if (body.op === 'add') {
-      const added: string[] = []
-      for (const raw of (body.items ?? []) as Record<string, unknown>[]) {
-        const row = cmd.create(fromWire(raw))
-        added.push(`${row.namespace_id}/${row.name}`)
-      }
-      send(res, 200, { ok: true, added, items: cmd.listAll().map(toWire) })
-      return true
-    }
-    send(res, 400, { ok: false, error: '未知批量操作' })
-    return true
-  }
-  if (path === '/api/commands/run' && req.method === 'POST') {
-    const body = await bodyOf(req)
-    const space = String(body.space || '')
-    const name = String(body.name || body.alias || '')
-    if (!space || !name) { send(res, 400, { ok: false, error: '需要 space 与 name' }); return true }
-    const result = await cmd.run(space, name, [])
-    send(res, 200, { ok: true, result })
-    return true
-  }
-
-  // ---- 空间 ----
-  if (path === '/api/namespaces' && req.method === 'GET') {
-    send(res, 200, { ok: true, items: ns.list() })
-    return true
-  }
-  if (path === '/api/namespaces' && req.method === 'POST') {
-    const body = await bodyOf(req)
-    const row = ns.create({ id: String(body.id || '') })
-    send(res, 200, { ok: true, item: row, items: ns.list() })
-    return true
-  }
-  if (path === '/api/namespaces' && req.method === 'DELETE') {
-    const id = url.searchParams.get('id') || ''
-    ns.remove(id, { force: url.searchParams.get('force') === '1' })
-    send(res, 200, { ok: true, items: ns.list() })
-    return true
-  }
-
-  // ---- 健康 ----
-  if (path === '/api/health' || path === '/api/ping') {
-    send(res, 200, { ok: true, app: 'jc', store: svc.dbPath, namespaces: ns.list().length })
-    return true
-  }
-  // 面板认领签名（对齐 nx-kv /api/bootstrap 的 data.app 形状）：dev 启动器据此判断端口上是否已跑着本项目的面板。
-  if (path === '/api/bootstrap') {
-    send(res, 200, { ok: true, data: { app: { name: 'jc', version: ctx.appVersion }, store: svc.dbPath } })
-    return true
-  }
-
-  return false
+  return action.run(parsed, { transport })
 }

@@ -30,14 +30,18 @@
 | `src/runtime/selector/index.ts` | **TUI 原始键盘选择器**（raw mode）。`selectInternal` + 三个条目适配函数（`selectGroupCommand` / `selectRegistryAlias` / `selectChoice`）。 |
 | `src/runtime/selector/state.ts` | 纯 reducer：**无 I/O、无 ANSI、无 process**。`SelectorItem` / `reduceSelector` 状态机。 |
 | `src/runtime/selector/render.ts` | Primary-screen 渲染器：逐行 erase + 重绘 + cursor hide/show。 |
-| `src/runtime/server.ts` | **面板 HTTP 服务**（原 serve.ts）：`startPanelServer` / `findPkgRoot`；静态文件从 `src/web/frontend/` 读，`/api/*` 先进 `api.ts`。 |
-| `src/runtime/api.ts` | 面板 API 路由：`handleApi(req,res,url,path,svc,ctx)` 处理全部 `/api/*`（wire 序列化走 `modules/commands/ui/wire.ts`）。 |
+| `src/runtime/server.ts` | **面板 HTTP 服务**（原 serve.ts）：`startPanelServer` / `findPkgRoot`；静态文件从 `src/web/frontend/` 读，`/api/*` 先进 `api.ts` 的 ApiRouter。 |
+| `src/runtime/api.ts` | 面板 API 路由层：`ApiRouter` 把注册表 action 的 `http: [METHOD, path]` 声明编译成路由表（无手写路由）；`runAction` 统一归一 + zod 校验（wire 序列化走 `modules/commands/ui/wire.ts`）。 |
+| `src/runtime/action-base.ts` | **action 基类**（nx-kv 同构）：`ActionBase<TInput>` 幻影字段 `_input` + `ActionInput` 类型样板；依赖经容器。 |
+| `src/runtime/action-decorator.ts` | **action 装饰器**：`@action({ id, cli, http, input, args, flags, render, respond })` 声明 + zod 契约 + 实现同文件；`zodActionsOf` 装配成 `BoundAction`。 |
+| `src/runtime/action-cli.ts` | CLI 侧 action 执行器：`matchActionCli`（cli 路径最长匹配）/ `runActionCli`（位置参数 + 旗标映射 + render），`jc ns …` 由此派生。 |
+| `src/runtime/action-registry.ts` | 全量 action 注册表：聚合各模块 `commandsActions` / `systemActions`（懒加载缓存），ApiRouter 与 CLI 共用。 |
 | `src/runtime/serve.ts` | 面板启动编排（openServices → server → 自动开浏览器）。 |
 | `src/runtime/serve-entry.ts` | tsup 第二入口 → `dist/runtime/serve-entry.js`（`scripts/panel-server.mjs` / `scripts/serve-dev.mjs` 加载它）。 |
 | `vite.config.ts` | 前端 dev 服务器（`root: src/web/frontend`，`/api` + `/docs` 代理到 `JC_SERVE_PORT`）。 |
 | `scripts/dev.mjs` | `pnpm start` 启动器（对齐 nx-kv）：端口协商 + 先后端后 vite + 单一 Ctrl+C 退出。 |
 | `scripts/serve-dev.mjs` | dev 后端薄入口：读 `JC_SERVE_PORT` 起 `startPanelServer`（隔离 `.tool/jc.db`）。 |
-| `src/runtime/container.ts` | **依赖容器**（nx-kv 同构）：`Container.register/get`，预注册 `config` + `services`（懒加载 `modules/commands/service.js`）。 |
+| `src/runtime/container.ts` | **依赖容器**（nx-kv 同构）：`Container.register/get/create`，预注册 `config` + `appInfo`（认领签名） + `services`（懒加载 `modules/commands/service.js`）。 |
 | `src/runtime/types/module.ts` | `CommandHandler` / `Category` / `Group` 接口。 |
 
 ---
@@ -214,7 +218,7 @@ shared/   ✗ 不 import 任何上层
 | 改数据文件路径语义 | `src/shared/registry-paths.ts` / `src/shared/config-paths.ts` / `src/core/db/paths.ts` |
 | 用户内联逻辑（免代码） | `builtin.toml` 用 `hook = "sh"` + `with.cmd` |
 | 改面板 UI | `src/web/frontend/`（components + styles） |
-| 改面板 API | `src/runtime/api.ts`（DTO 在 `modules/commands/ui/wire.ts`） |
+| 改面板 API | `src/modules/<domain>/actions/*.ts`（`@action` 声明 `http` 面；DTO 在 `modules/commands/ui/wire.ts`） |
 | 改 REPL 行为 | `src/runtime/repl.ts` + `src/runtime/selector/*` |
 | 改交互 prompt | `src/shared/registry-prompt.ts`（所有 caller 自动受益） |
 | 改输出样式 / `{cli}` | `src/shared/color.ts` / `src/shared/output.ts` |

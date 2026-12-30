@@ -34,11 +34,6 @@ export async function route(argv: string[]): Promise<void> {
     const { runServe } = await import('./serve.js')
     return runServe(argv.slice(1))
   }
-  // jc ns —— 用户空间管理（service 层 DB 面）。动作在 modules/commands/actions/ 下。
-  if (argv[0] === 'ns') {
-    const { runNs } = await import('../modules/commands/index.js')
-    return runNs(argv.slice(1))
-  }
   return routeDispatch(argv)
 }
 
@@ -65,9 +60,15 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
       return routeDispatch(["mgr", "run", ...argv])
     }
     // DB 用户空间（D8 定稿语法 `jc <space> <cmd>`）：内置组名已在 groups 命中，
-    // 这里只兜 namespaces 表里的用户空间。动态 import —— 内置组热路径不付 DB 加载成本。
+    // 这里先试 action 面（jc ns …，由 action 的 cli 声明派生，modules/commands 装配），
+    // 再兜 namespaces 表里的用户空间。动态 import —— 内置组热路径不付 DB 加载成本。
     // flag 形 token（--help 等）不触发 DB 探测：维持原「未知命令」契约，也不为它建库。
-    if (!parsed.group.startsWith('-') && (await dispatchUserSpace([...argv]))) return
+    if (!parsed.group.startsWith('-')) {
+      const { runActionCli } = await import('./action-cli.js')
+      const { allActions } = await import('./action-registry.js')
+      if (await runActionCli(await allActions(), [...argv])) return
+      if (await dispatchUserSpace([...argv])) return
+    }
     console.error(`错误: 未知命令: ${parsed.group}`)
     process.exit(1)
   }

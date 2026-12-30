@@ -47,7 +47,7 @@ jc/
 │   │   └── system-*.ts              # systeminformation adapters + lazy loader
 │   └── web/frontend/                # panel frontend (index.html + main.js + components/ + styles/)
 ├── scripts/                         # panel-server.mjs / gen-manifest.mjs / install-builtin.cjs / bench
-├── tests/                           # vitest (core/ modules/ runtime/ + src/shared colocated) — 334 cases
+├── tests/                           # vitest (core/ modules/ runtime/ + src/shared colocated) — 336 cases
 ├── docs/                            # design docs + evidence/ per-round gate results
 └── package.json                     # "je-cd" / bin jc → bin/jc.mjs / files: dist+bin+install-builtin.cjs
 ```
@@ -156,7 +156,7 @@ Single source of truth for all hardcoded `jc`/`JC_` literals.
 pnpm install          # install (postinstall copies builtin.toml)
 pnpm start            # one-click dev env: Vite :5182 + serve :7878 (Ctrl+C kills both)
 pnpm run build        # tsup → dist/ + sync:builtin
-pnpm test             # vitest run (335 cases)
+pnpm test             # vitest run (336 cases)
 pnpm run gen:manifest # regenerate module action manifests
 pnpm run panel        # panel server (scripts/panel-server.mjs)
 node dist/index.js    # invoke CLI as `jc`
@@ -167,8 +167,9 @@ node dist/index.js    # invoke CLI as `jc`
 1. New toml-only command → `src/core/builtin.toml` `[[command]]` (no code)
 2. New logic command → `src/modules/<domain>/actions/<domain>-<action>.ts` + register hook in `src/core/capabilities.ts` + toml
 3. New domain module → `src/modules/<domain>/` with `actions/ infra/ ops/ ui/ service.ts index.ts paths.ts` + manifest via `pnpm run gen:manifest` + register in `src/runtime/registry.ts`
-4. Cross-domain helper → `src/shared/` flat file + colocated same-name `.test.ts`
-5. Metadata uses `{cli}` placeholder (never bare `jc`) — `cliText()` rewrites at runtime
+4. **New panel route or CLI subcommand (action face)** → one file `src/modules/<domain>/actions/<domain>-<action>.ts` declaring `@action({ cli, http, input })` (zod contract) → `pnpm run gen:manifest` regenerates the class manifest; `ApiRouter` (HTTP) and `runtime/action-cli.ts` (CLI) both derive from that declaration — no hand-written routes
+5. Cross-domain helper → `src/shared/` flat file + colocated same-name `.test.ts`
+6. Metadata uses `{cli}` placeholder (never bare `jc`) — `cliText()` rewrites at runtime
 
 ## ⚠️ Critical Invariants
 

@@ -1,23 +1,28 @@
 // AUTO-GENERATED —— 由 scripts/gen-manifest.mjs 生成，勿手改。
 //
-// 收录本域的全部对外动作：actions/ 下的代码 action + builtin.toml 里的声明式命令。
-// **加一条 action = 新建一个文件 + 跑 `npm run gen:manifest`**；域的 index.ts 不需要改。
+// ACTIONS 收录本目录下所有继承 ActionBase 的类。**加一条 action = 新建一个文件 +
+// 跑 `pnpm run gen:manifest`**；模块的 index.ts 不需要改。
+// TOML_COMMANDS 存目 builtin.toml 里本域的声明式命令（hook 由 core 能力实现，不走 action 通道）。
 
-/** 清单条目。 */
-export interface ManifestAction {
-  /** 动作 id：代码 action 取文件名（去扩展名），TOML 命令取 `<group>.<name>`。 */
+import type { ActionBase } from '../../../runtime/action-base.js';
+import type { Container } from '../../../runtime/container.js';
+
+// （本域暂无 ActionBase 类）
+
+/** 本模块的全部 action 类（容器按这个顺序建实例）。 */
+export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
+  // （本域暂无 ActionBase 类）
+]
+
+/** 声明式命令存目（id: `<group>.<name>`，hook: 能力名）。 */
+export interface TomlCommandEntry {
   id: string
-  /** 实现来源：域内代码 action / builtin.toml 的声明式命令。 */
-  source: 'action' | 'toml'
-  /** 代码 action 的模块文件（相对域根）；TOML 命令为 undefined。 */
-  module?: string
-  /** 绑定的能力 hook（TOML 命令必有；代码 action 若对应某条 TOML 命令则带上）。 */
-  hook?: string
+  hook: string
 }
 
-export const ACTIONS: ManifestAction[] = [
-  { id: 'claude.b', source: 'toml', hook: 'spawn' },
-  { id: 'claude.e', source: 'toml', hook: 'spawn' },
-  { id: 'claude.r', source: 'toml', hook: 'spawn' },
-  { id: 'claude.run', source: 'toml', hook: 'spawn' },
+export const TOML_COMMANDS: readonly TomlCommandEntry[] = [
+  { id: 'claude.b', hook: 'spawn' },
+  { id: 'claude.e', hook: 'spawn' },
+  { id: 'claude.r', hook: 'spawn' },
+  { id: 'claude.run', hook: 'spawn' },
 ]

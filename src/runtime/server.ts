@@ -15,7 +15,8 @@ import { extname, join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openServices, closeServices } from '../modules/commands/service.js'
 import type { Services } from '../modules/commands/service.js'
-import { errorStatus, handleApi, send } from './api.js'
+import { ApiRouter, errorStatus, send } from './api.js'
+import { allActions } from './action-registry.js'
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -61,13 +62,6 @@ export interface ServeHandle {
 
 export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
   const pkgRoot = findPkgRoot()
-  const appVersion = (() => {
-    try {
-      return (JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf-8')) as { version?: string }).version || ''
-    } catch {
-      return ''
-    }
-  })()
   // 前端资产落在 src/web/frontend/（对齐 nx-kv 的 src/web/frontend 结构）。
   const WEB = join(pkgRoot, 'src', 'web', 'frontend')
   const DOCS = join(pkgRoot, 'docs')
@@ -82,11 +76,19 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
   const svc: Services = openServices()
   const requested = opts.port ?? (Number(process.env.JC_SERVE_PORT) || 7878)
 
+  // 路由表由 action.http 编译而来（一次编译，常驻复用）——与 CLI 同一声明，无手写路由。
+  // 首个 /api 请求时装配（action 实例是无状态薄壳，装配不触 DB），之后复用。
+  let routerPromise: Promise<ApiRouter> | null = null
+  const getRouter = (): Promise<ApiRouter> => {
+    if (!routerPromise) routerPromise = allActions().then(actions => new ApiRouter(actions))
+    return routerPromise
+  }
+
   const server = createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://127.0.0.1:${requested}`)
     const path = url.pathname
     try {
-      await handle(req, res, url, path, svc, { WEB, DOCS, pkgRoot, appVersion })
+      await handle(req, res, url, path, getRouter, { WEB, DOCS })
     } catch (e) {
       send(res, errorStatus(e), { ok: false, error: (e as Error).message })
     }
@@ -129,8 +131,6 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
 interface Ctx {
   WEB: string
   DOCS: string
-  pkgRoot: string
-  appVersion: string
 }
 
 async function handle(
@@ -138,11 +138,11 @@ async function handle(
   res: ServerResponse,
   url: URL,
   path: string,
-  svc: Services,
+  getRouter: () => Promise<ApiRouter>,
   ctx: Ctx,
 ): Promise<void> {
-  // ---- /api/* 路由（runtime/api.ts）----
-  if (await handleApi(req, res, url, path, svc, { pkgRoot: ctx.pkgRoot, appVersion: ctx.appVersion })) return
+  // ---- /api/* 路由（action.http 声明派生，api.ts ApiRouter）----
+  if (await (await getRouter()).handle(req, res, url, path)) return
 
   // ---- 方案文档只读（限定 docs/ 顶层 *.md，面板方案区「来源」链接的目标）----
   if (path.startsWith('/docs/') && req.method === 'GET') {

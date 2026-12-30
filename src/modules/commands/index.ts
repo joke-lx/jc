@@ -2,10 +2,11 @@
 // 命令目录域的对外出口（对齐 nx-kv src/modules/<domain>/index.ts = 只做装配）：
 //   - 暴露 service 层（CLI / serve / 面板共用的唯一业务入口）
 //   - 暴露域路径权威（paths.ts）
-//   - 装配 `jc ns` 子命令族（四个动作各占一个文件，符合 actions/ 一动作一文件惯例）
+//   - 装配本域全部 action（类清单由 gen:manifest 生成，本文件不手工列举）——
+//     action 声明里的 cli/http 两面分别派生 CLI 子命令与面板路由（三态同构）。
 //
 // 注意：本文件被 src/runtime/cli.ts **动态** import —— 内置组热路径不付 DB 加载成本
-// （#2 §7.2 M4 口径）。
+// （#2 §7.2 M4 口径）；action 实例是无状态薄壳，装配不触 DB。
 export { openServices, closeServices } from './service.js'
 export type {
   Services,
@@ -16,26 +17,12 @@ export type {
 } from './service.js'
 export { dbPathFromEnv, jcHome, backupsDirFromEnv, DB_FILE_NAME } from './paths.js'
 
-import { runNsList } from './actions/commands-ns-list.js'
-import { runNsAdd } from './actions/commands-ns-add.js'
-import { runNsRemove } from './actions/commands-ns-remove.js'
-import { runNsRename } from './actions/commands-ns-rename.js'
+import { container } from '../../runtime/container.js'
+import { zodActionsOf, type BoundAction } from '../../runtime/action-decorator.js'
+import { ACTIONS } from './actions/_manifest.generated.js'
 
 /**
- * jc ns —— 用户空间管理（#2 §6.3 矩阵的 CLI 面）：
- *   jc ns            / jc ns list     列出全部空间（内置在前，含命令计数）
- *   jc ns add <id>                    新建用户空间（保留字校验）
- *   jc ns rm <id> [--force]           删除用户空间（有命令默认拒绝）
- *   jc ns rename <old> <new>          改名（ON UPDATE CASCADE 同步命令）
+ * commands 域的全部对外动作（`jc ns` 子命令族 + 面板 CRUD 面）。
+ * CLI：runtime/cli.ts 经 action-cli.ts 按 cli 路径匹配；HTTP：ApiRouter 按 action.http 编译路由表。
  */
-export async function runNs(argv: string[]): Promise<void> {
-  const sub = argv[0] || 'list'
-
-  if (sub === 'list') return runNsList()
-  if (sub === 'add') return runNsAdd(argv)
-  if (sub === 'rm') return runNsRemove(argv)
-  if (sub === 'rename') return runNsRename(argv)
-
-  console.error(`未知 ns 子命令: ${sub}（可用: list / add / rm / rename）`)
-  process.exit(1)
-}
+export const commandsActions: BoundAction[] = ACTIONS.flatMap(Cls => zodActionsOf(container.create(Cls), 'commands'))
