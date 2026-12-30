@@ -146,7 +146,6 @@
 | `components/api.js` | fetch 封装。 |
 | `components/command-table.js` | 命令表渲染。 |
 | `components/edit-modal.js` | 编辑弹窗。 |
-| `components/plan-panel.js` | 方案展示区。 |
 | `components/feedback.js` | 反馈提交。 |
 | `components/reload.js` | 组件间刷新回调注册（打破 command-table ↔ edit-modal 依赖环）。 |
 | `styles/panel.css` | 样式。 |
