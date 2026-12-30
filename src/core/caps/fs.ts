@@ -3,8 +3,8 @@
 // executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/，含 cpDir/searchDir 等 helper。
 import fs from 'fs'
 import path from 'path'
-import { cliText } from '../../cli/output.js'
-import { confirm } from '../../shared/registry/confirm.js'
+import { cliText } from '../../shared/output.js'
+import { confirm } from '../../shared/registry-confirm.js'
 import type { Capability } from '../capabilities.js'
 
 async function executeLs(args: string[]): Promise<void> {

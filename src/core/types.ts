@@ -4,7 +4,7 @@
 // 这是"命令注册表"的真相来源：builtin.toml 里的 [[command]] 记录长什么样、
 // dispatch 怎么消费、Capability 的 run 拿到的 Ctx 是什么，全部以这个文件为准。
 //
-// 与 src/cli/types.ts 的关系：
+// 与 src/runtime/types/module.ts 的关系：
 // - TOMLCommand 是命令注册表的唯一条目形态（Command class 已在阶段 4 后删除）。
 // - cli/types.ts 的 Group / Category 直接消费 TOMLCommand[]。
 

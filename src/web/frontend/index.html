@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jc</title>
+<link rel="stylesheet" href="./styles/panel.css">
+</head>
+<body>
+<header>
+  <div class="brand"><b>jc</b></div>
+  <div class="spacer"></div>
+  <div class="stat">命令 <b id="statCount">0</b> · 空间 <b id="statSpace">0</b></div>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card" id="commandsCard">
+      <div class="card-h">
+        <h2>命令列表</h2>
+        <div class="grow"></div>
+        <button class="btn primary" id="btnBatchAdd">＋ 批量添加</button>
+        <button class="btn" id="btnAddOne">＋ 添加</button>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="搜索">
+        <div class="grow"></div>
+        <label><input type="checkbox" id="selectAll"> 全选</label>
+      </div>
+      <div class="batchbar" id="batchbar">
+        <span><b id="selCount">0</b></span>
+        <div class="grow"></div>
+        <button class="btn danger" id="btnBatchDel">删除选中</button>
+        <button class="btn" id="btnClearSel">取消</button>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr><th style="width:34px"></th><th style="width:70px">空间</th><th style="width:130px">alias</th><th>目标</th><th style="width:60px">类型</th><th style="width:96px">标签</th><th style="width:64px">策略</th><th style="width:266px;text-align:right">操作</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="card-b" style="border-top:1px solid var(--line)">
+        <div class="output" id="output"></div>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card" id="planCard">
+        <div class="card-h">
+          <button class="plan-toggle" id="planToggle" aria-expanded="true" aria-controls="planBody">
+            <span class="plan-caret" aria-hidden="true">▶</span>
+            <h2>重构方案</h2>
+          </button>
+          <span class="plan-sub" id="planSub"></span>
+          <div class="grow"></div>
+          <button class="btn sm" id="btnPlanCopy">复制要点</button>
+        </div>
+        <div class="card-b" id="planBody" style="padding-top:6px">
+          <ul class="plan-list" id="planList"></ul>
+          <div class="plan-detail" id="planDetail">
+            <dl class="kv">
+              <dt>实测基线</dt><dd>jc w l 527.6→270.8ms（#5 A/B 实测，25 轮交错中位数）= Node ~128 + 自身 ~89</dd>
+              <dt>提速路线</dt><dd>si/adm-zip/open 懒加载 + chalk 内部 ANSI + TOML memo；smol-toml 保留（builtin.toml 是数据源）；serve 常驻 CRUD ≤30ms</dd>
+              <dt>执行层</dt><dd>npx 直启实测 2620.7ms vs 安装 bin 377.6ms（≈7×）；#1 参考 npx 2967 / bin 198</dd>
+              <dt>Rust 边界</dt><dd>命令目录是数据不是代码 → 换 Rust 不丧失运行时可更改性</dd>
+              <dt>存储</dt><dd>~/.jc/jc.db（node:sqlite 同 nx-kv）4 张表 meta/settings/namespaces/commands，WAL + user_version 迁移链</dd>
+              <dt>空间</dt><dd>jc &lt;space&gt; &lt;cmd&gt;；现有 5 组即内置空间；每行复制 jc &lt;space&gt; &lt;cmd&gt;</dd>
+              <dt>exe 增强</dt><dd>explorer /select 定位 + serve dropbox 上传桥拿绝对路径；原生拖放需 Electron/Tauri 壳</dd>
+              <dt>三态同构</dt><dd>CLI / Web / serve 共用 service 层；单 action 声明派生 cli+http（nx-kv 同构）</dd>
+            </dl>
+            <p class="src-note">细节全文：<a href="/docs/2026-12-29-jc-nx-redesign.md" target="_blank">2026-12-29-jc-nx-redesign.md</a> · <a href="/docs/2026-12-29-jc-round2-design.md" target="_blank">2026-12-29-jc-round2-design.md</a> · <a href="/docs/2026-12-29-jc-round5-design.md" target="_blank">2026-12-29-jc-round5-design.md</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card feedback">
+        <div class="card-h"><h2>反馈</h2></div>
+        <div class="card-b">
+          <textarea id="feedbackText" placeholder="反馈"></textarea>
+          <div class="feedback-actions">
+            <button class="btn blue" id="btnOutputComment">评论</button>
+            <button class="btn primary" id="btnSubmitFeedback">提交</button>
+          </div>
+          <div class="feedback-msg" id="feedbackMsg"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="mask" id="maskBatch">
+  <div class="modal">
+    <div class="modal-h"><h3>批量添加</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
+    <div class="modal-b">
+      <textarea class="batch-lines" id="batchLines"></textarea>
+    </div>
+    <div class="modal-f"><button class="btn" data-close>取消</button><button class="btn primary" id="btnConfirmBatch">保存</button></div>
+  </div>
+</div>
+
+<div class="mask" id="maskEdit">
+  <div class="modal">
+    <div class="modal-h"><h3 id="editTitle">添加</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
+    <div class="modal-b">
+      <div class="field"><label>命令</label><input type="text" id="fAlias"></div>
+      <div class="field"><label>空间</label><input type="text" id="fSpace" placeholder="dev"></div>
+      <div class="field"><label>类型</label><select id="fType"><option>npx</option><option>npm</option><option>exe</option><option>script</option><option>combo</option></select></div>
+      <div class="field"><label>目标</label><input type="text" id="fTarget"></div>
+      <div class="field"><label>说明</label><input type="text" id="fDesc"></div>
+      <div class="field"><label>标签</label><input type="text" id="fTags"></div>
+      <div class="field"><label>策略</label><select id="fStrategy"><option value="serial">serial</option><option value="parallel">parallel</option></select></div>
+      <div class="field"><label>失败</label><select id="fFail"><option value="stop">stop</option><option value="continue">continue</option></select></div>
+    </div>
+    <div class="modal-f"><button class="btn" data-close>取消</button><button class="btn primary" id="btnConfirmEdit">保存</button></div>
+  </div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

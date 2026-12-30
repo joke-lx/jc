@@ -7,11 +7,11 @@ import { openAndBootstrap } from '../../core/db/bootstrap.js'
 import { dbPathFromEnv } from '../../core/db/paths.js'
 import type { DbConnection } from '../../core/db/driver.js'
 import { StoreError } from '../../core/db/errors.js'
-import * as repo from './repo.js'
-import type { NamespaceRow, CommandRow } from './repo.js'
-import { validateNamespaceId, validateCommandName } from './reserved.js'
-import { buildPlan, runCaptured, runStreaming } from './exec.js'
-import type { ExecPlan, RunResult } from './exec.js'
+import * as repo from './infra/repo.js'
+import type { NamespaceRow, CommandRow } from './infra/repo.js'
+import { validateNamespaceId, validateCommandName } from './ops/reserved.js'
+import { buildPlan, runCaptured, runStreaming } from './infra/exec.js'
+import type { ExecPlan, RunResult } from './infra/exec.js'
 
 export interface NamespaceService {
   list(): NamespaceRow[]

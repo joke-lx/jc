@@ -3,8 +3,8 @@
 // executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/。
 import net from 'net'
 import { execSync } from 'child_process'
-import { getNetworkManager } from '../../shared/system/adapter.js'
-import { error, cliText } from '../../cli/output.js'
+import { getNetworkManager } from '../../shared/system-adapter.js'
+import { error, cliText } from '../../shared/output.js'
 import type { Capability } from '../capabilities.js'
 
 async function executeIp(_args: string[]): Promise<void> {

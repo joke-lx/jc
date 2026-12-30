@@ -3,7 +3,7 @@
 //
 // 数据源与去向：
 //   1. builtin.toml            → 内置空间 w/mgr/claude/happy/ws（builtin=1，见 builtin-seed.ts）
-//   2. web/data/commands.seed.json → 用户空间（item.space；缺省 default）
+//   2. src/web/frontend/data/commands.seed.json → 用户空间（item.space；缺省 default）
 //   3. 面板 store JSON（JC_PANEL_DATA 或 <pkgRoot>/.tool/panel-commands.json）
 //                              → 用户空间（与 seed 同构；store 是更新的真相）
 //   4. ~/.jc 侧 commands.json（JC_COMMANDS_JSON 或 <JC_HOME>/commands.json）
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'url'
 import type { DbConnection } from './driver.js'
 import { tx } from './tx.js'
 import { seedBuiltin } from './builtin-seed.js'
-import { getRegistryPath } from '../../shared/registry/paths.js'
+import { getRegistryPath } from '../../shared/registry-paths.js'
 
 // 旧面板/commands.json 的条目形态（seed.json v3 同构）。
 interface LegacyItem {
@@ -71,7 +71,7 @@ export function jsonSourcesFromEnv(pkgRoot?: string): JsonSources {
   const root = pkgRoot ?? findPkgRoot()
   const jcHome = process.env.JC_HOME || join(process.env.USERPROFILE || process.env.HOME || '', '.jc')
   return {
-    seedPath: process.env.JC_SEED_JSON || join(root, 'web', 'data', 'commands.seed.json'),
+    seedPath: process.env.JC_SEED_JSON || join(root, 'src', 'web', 'frontend', 'data', 'commands.seed.json'),
     panelStorePath: process.env.JC_PANEL_DATA || join(root, '.tool', 'panel-commands.json'),
     commandsJsonPath: process.env.JC_COMMANDS_JSON || join(jcHome, 'commands.json'),
   }

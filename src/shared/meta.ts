@@ -7,7 +7,7 @@
 // - 集中后，改工具品牌 / 改 env 前缀 = 只改这个文件。
 //
 // 设计原则：
-// - 不包含动态值（运行时从 config/env 解析的）。这些走 src/shared/config/store.ts。
+// - 不包含动态值（运行时从 config/env 解析的）。这些走 src/shared/config-store.ts。
 // - 不包含跨版本兼容的字段（如 jcVersion）。这些保留在它们各自的 schema 定义里。
 // - 不引用业务逻辑（chalk / fs / path）。这是纯字面常量。
 // - 不引入循环依赖：meta.ts 不 import 任何 src/shared/* 业务模块。

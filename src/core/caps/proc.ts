@@ -1,8 +1,8 @@
 // src/core/caps/proc.ts
 // proc 域 Capability（8 个 hook）：进程 / 端口 / Top 查询。
 // executor 从原 class 文件搬移（阶段 4a），class 已统一进 caps/，行为零漂移。
-import { getProcessManager } from '../../shared/system/adapter.js'
-import { error, warning, cliText } from '../../cli/output.js'
+import { getProcessManager } from '../../shared/system-adapter.js'
+import { error, warning, cliText } from '../../shared/output.js'
 import type { Capability } from '../capabilities.js'
 
 async function executePort(args: string[]): Promise<void> {

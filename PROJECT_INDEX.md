@@ -1,78 +1,87 @@
 # Project Index: jc (je-cd)
 
 > Cross-platform npm CLI wrapping the Windows `j` command suite. TypeScript, ESM, tsup → dist/index.js.
+> Layered isomorphic to nx-kv: `core / modules / runtime / shared / web(frontend)`.
 >
-> **Generated**: 2026-08-04 | **Version**: 0.3.2 | **License**: MIT
+> **Generated**: 2026-12-30 | **Version**: 0.4.0 | **License**: MIT
 
 ## 📁 Project Structure
 
 ```
 jc/
+├── bin/
+│   └── jc.mjs                       # thin launcher → dist/index.js (package.json bin)
 ├── src/
-│   ├── index.ts                     # shebang entry: slice argv → route()
-│   ├── cli/                         # router + output + Command base class
-│   │   ├── router.ts                # dispatch engine (route / dispatch)
-│   │   ├── output.ts                # cliText() + print help (chalk)
-│   │   ├── Command.ts               # abstract base class (uses ${this.bin})
-│   │   └── types.ts                 # Command / Category / Group interfaces
-│   ├── shared/
-│   │   ├── meta.ts                  # META = { binaryName, dataDirName, envPrefix, packageName }
-│   │   ├── config/                  # config.json + launcher (cname feature)
-│   │   │   ├── store.ts             # readCliConfig / writeCliConfig / getCliNameInfo
-│   │   │   ├── paths.ts             # getCliConfigPath resolution
-│   │   │   ├── launcher.ts          # plan / install / uninstall / isOwned
-│   │   │   └── types.ts             # CLI config schema + CLI_NAME_RE
-│   │   ├── registry/                # mgr persistent registry + handlers
-│   │   │   ├── store.ts             # readRegistry / writeRegistry / add / getItem
-│   │   │   ├── paths.ts             # getRegistryPath (XDG > APPDATA > JC_REGISTRY_PATH)
-│   │   │   ├── types.ts             # RegistryItem / RegistryFile / ALIAS_RE
-│   │   │   ├── validate.ts          # alias / source validators
-│   │   │   ├── prompt.ts            # isInteractive / prompt / NoTTYError
-│   │   │   ├── confirm.ts           # y-only confirm
-│   │   │   └── handlers/            # ItemHandler per kind (npm / py / exe)
-│   │   ├── backup/                  # zip-based backup format
-│   │   │   ├── manifest.ts          # backup audit manifest
-│   │   │   └── zip.ts               # adm-zip wrapper
-│   │   └── system/                  # systeminformation adapters (cpu/disk/...)
-│   └── groups/
-│       ├── claude/                  # 4 commands — Claude Code wrapper
-│       ├── happy/                   # 7 commands — Happy mobile Claude
-│       ├── w/                       # 87 commands — Windows shortcuts (11 categories)
-│       │   ├── proc/ net/ file/ sys/ svc/ pwr/ reg/ task/ tools/ user/ wsl/
-│       └── mgr/                     # 13 commands — npm/py/exe alias manager
-├── tests/                           # vitest unit tests (mirrors src/)
-├── .github/workflows/               # release-please + npm-publish
-├── tsup / tsconfig / vitest configs
-└── package.json                     # "je-cd" / bin "jc"
+│   ├── index.ts                     # shebang entry: slice argv → TTY&&no-args ? runRepl : route
+│   ├── core/                        # domain kernel + data layer (NEVER imports runtime)
+│   │   ├── builtin.toml             # single source of truth: 117 [[command]] + 11 [[category]]
+│   │   ├── types.ts                 # Param / TOMLCommand / Ctx
+│   │   ├── toml.ts                  # TOML load + schema validation (cap.parse per command)
+│   │   ├── dispatch.ts              # template method — single call site (confirm/dryRun/audit)
+│   │   ├── capabilities.ts          # Capability registry: spawn/open/sh + domain hooks
+│   │   ├── caps/                    # fs/net/proc/reg/svc/sys/user hook implementations
+│   │   └── db/                      # Lite DB (node:sqlite, lazy): driver/paths/bootstrap/migrate/tx
+│   ├── modules/<domain>/            # per-domain: actions/ + infra/ + ops/ + ui/ + service/index/paths
+│   │   ├── w/                       # 87 commands, 11 categories (toml-driven)
+│   │   ├── mgr/                     # 13 commands; infra/registry-store + handlers + backup
+│   │   ├── ws/                      # 5 commands; infra/store (separate persistence)
+│   │   ├── claude/ happy/           # wrapper groups (service.ts assembles from toml)
+│   │   └── commands/                # user-space CRUD + exec; ui/wire DTOs; service.ts (Lite DB)
+│   ├── runtime/                     # CLI + serve + api + container (assembles core+modules)
+│   │   ├── cli.ts                   # route / routeDispatch / resolveCommand (dispatch engine)
+│   │   ├── args.ts                  # parseArgs + tokenize
+│   │   ├── registry.ts              # group registry (registerGroup / resolveGroup)
+│   │   ├── help.ts                  # help printers (printTopLevelHelp / printCommandHelp ...)
+│   │   ├── repl.ts                  # interactive shell (process.exit interception)
+│   │   ├── selector/                # raw-keyboard TUI selector (state reducer / render / index)
+│   │   ├── server.ts + api.ts + serve.ts   # panel HTTP server, /api/* routes, startup
+│   │   ├── serve-entry.ts           # tsup entry #2 → dist/runtime/serve-entry.js
+│   │   ├── container.ts             # nx-kv-style IoC container (config + services)
+│   │   └── types/module.ts          # CommandHandler / Category / Group
+│   ├── shared/                      # flat cross-domain helpers, colocated *.test.ts
+│   │   ├── meta.ts                  # META + CLI_TOKEN ('{cli}')
+│   │   ├── color.ts                 # zero-dep ANSI (replaces chalk)
+│   │   ├── output.ts                # error/warning/success/getStyledCliName/cliText
+│   │   ├── config-*.ts              # cli config.json + cname launcher (types/paths/store/launcher)
+│   │   ├── registry-*.ts            # prompt/confirm/validate/paths/types (storage lives in mgr)
+│   │   └── system-*.ts              # systeminformation adapters + lazy loader
+│   └── web/frontend/                # panel frontend (index.html + main.js + components/ + styles/)
+├── scripts/                         # panel-server.mjs / gen-manifest.mjs / install-builtin.cjs / bench
+├── tests/                           # vitest (core/ modules/ runtime/ + src/shared colocated) — 334 cases
+├── docs/                            # design docs + evidence/ per-round gate results
+└── package.json                     # "je-cd" / bin jc → bin/jc.mjs / files: dist+bin+install-builtin.cjs
 ```
 
 ## 🚀 Entry Points
 
 | Entry | Path | Purpose |
 |-------|------|---------|
-| **CLI** | `src/index.ts` → `route()` | `node dist/index.js` (or `bin: jc` from npm) |
-| **Router** | `src/cli/router.ts` `route(argv)` | Public dispatch (called from index.ts) |
-| **Router (internal)** | `src/cli/router.ts` `dispatch(argv)` | Recursive engine — argv rewritten as fresh array |
-| **Tests** | `npm test` → vitest | 26+ test files in `tests/` |
+| **CLI** | `src/index.ts` → `runtime/cli.ts` `route()` | `node dist/index.js` (or `bin: jc` from npm) |
+| **Panel** | `npm run panel` → `scripts/panel-server.mjs` → `dist/runtime/serve-entry.js` | HTTP panel on `src/web/frontend/` + `/api/*` |
+| **Container** | `src/runtime/container.ts` | `container.get('services')` → Lite DB service layer (lazy) |
+| **Tests** | `npm test` → vitest | 41 test files / 334 cases |
 
 ## 📦 Core Modules
 
-### `src/cli/router.ts` — Routing engine
-- `parseArgs(argv)` → `{ group, command, args }` (length-aware)
-- `route(argv)` — top-level help shortcuts (`l`, `?`, `help`); else `dispatch`
-- `dispatch(argv)` — recursive single point; handles:
+### `src/runtime/cli.ts` — Routing engine
+- `parseArgs` (in `args.ts`) → `{ group, command, args }` (length-aware)
+- `route(argv)` — top-level help shortcuts (`l`, `?`, `help`); else `routeDispatch`
+- `routeDispatch` — recursive single point; handles:
   - `jc r <alias>` shortcut → `mgr run`
   - unknown group + registered alias → `mgr run <rest>`
   - `jc <group> l` → group help
   - selection-style fallback for `mgr`: `jc <alias>` → `mgr run`
 - **Priority**: group name > group alias > registered alias fallback
+- `dispatchUserSpace` — user-space commands via `container.get('services')()`
 
-### `src/cli/Command.ts` — Abstract base class
-- All 111 commands extend `Command`
-- `bin` getter → `META.binaryName` (`'jc'`)
-- Metadata uses **template strings**: `` `${this.bin} mgr add ...` `` (NOT double quotes — won't interpolate)
-- Subclasses implement `handler(args)`; executor functions stay `this`-free
-- Output layer (`cliText()`) rewrites canonical `jc` → user's configured CLI name at runtime
+### `src/core/dispatch.ts` — Template method (single call site)
+- Invariants converge here: `enabled` / `platform` / `bindParams` / `expandTemplate` (`{{@rest}}`, `{{name}}`) / danger `ctx.confirm` / dryRun / audit
+- Capabilities only implement `run` — no structural bypass of confirm
+
+### `src/modules/commands/service.ts` — Lite DB service layer
+- `openServices()` / `closeServices()` — node:sqlite, lazy-loaded (kept off the startup path)
+- Shared by panel API and CLI user-space dispatch
+- DTOs: `modules/commands/ui/wire.ts` (`toWire` / `fromWire`)
 
 ### `src/shared/meta.ts` — Brand constants
 ```ts
@@ -80,107 +89,98 @@ jc/
 ```
 Single source of truth for all hardcoded `jc`/`JC_` literals.
 
-### `src/shared/registry/store.ts` — Persistent registry
+### `src/modules/mgr/infra/registry-store.ts` — Persistent registry
 - `readRegistry()` — missing/empty file → empty `{ version: 1, items: [] }` (no throw)
-- `writeRegistry()` — atomic via `tmp + renameSync` (no fsync)
+- `writeRegistry()` — atomic via `tmp + renameSync`
 - `withFile(mutator)` — fold read-modify-write
 - `getItem / addItem / removeItem / renameItem / updateItemDesc / updateItemVerifiedAt`
-- Re-exports `getRegistryPath` from `./paths.js`
+- alias always lowercase
 
-### `src/shared/registry/paths.ts` — Path resolution (priority high → low)
+### `src/shared/registry-paths.ts` — Path resolution (priority high → low)
 1. `JC_REGISTRY_PATH` env
 2. `XDG_CONFIG_HOME/jc/registry.json` (even on Windows)
 3. Platform default: `APPDATA\jc\registry.json` (win) | `~/.config/jc/registry.json` (unix)
 
-### `src/shared/registry/handlers/base.ts` — Abstract ItemHandler
+### `src/modules/mgr/infra/handlers/base.ts` — Abstract ItemHandler
 - `kind`, `validate(item)`, `preflight(item)`, `run(item, args)`
-- `localPath(exec)` — handles spaces in Windows paths (`D:\qq\ggit (1).exe`); known interpreter prefixes (`python`/`node`/`npx`) take the **whole** rest, not split tokens
-- `quoteExecForShell(exec)` — `existsSync` discriminates path-vs-compound; quotes accordingly
-- Subclasses: `npm.ts`, `py.ts`, `exe.ts` (in `handlers/`)
+- `localPath(exec)` — handles spaces in Windows paths; interpreter prefixes take the whole rest
+- Subclasses: `npm.ts` (`npx -p <pkg> <bin>`), `py.ts`, `exe.ts`
 
-### `src/shared/config/launcher.ts` — CLI alias launcher (cname)
+### `src/shared/config-launcher.ts` — CLI alias launcher (cname)
 - `LAUNCHER_MARKER = '# jc-managed-launcher:'`
-- POSIX: symlink `bb → jc`
-- Windows: `bb.cmd` + bash shim (`exec cmd //c "bb.cmd" "$@"`)
+- POSIX: symlink `bb → jc`; Windows: `bb.cmd` + bash shim
 - `planLauncherFiles` (pure) / `installLauncher` (rollback on failure) / `uninstallLauncher` (only deletes owned)
-- `isOwned(file)` — read first 200 bytes
 - `detectJcBinDir()` — `which jc` / `where jc` → dirname
 
-### `src/shared/config/store.ts` — CLI config
-- `readCliConfig()` — validates version + cliName regex; throws on malformed JSON
-- `writeCliConfig()` — atomic write
+### `src/shared/config-store.ts` — CLI config
+- `readCliConfig()` — validates version + cliName regex
 - `getCliNameInfo()` — `JC_CLI_NAME` env > config.json > `DEFAULT_CLI_NAME`
 - `isCliNameLockedByEnv()` — guards `cname set/reset`
-- `recordLauncher / removeLauncherRecord / listLaunchers` — track installed launchers
 
-### `src/groups/mgr/run.ts` — Pattern for a complex command
-- `executeRun(args)` — pure executor (no `this`)
-- Class extends `Command`: declares `name / description / examples / related / handler`
-- Exports `commandDef` (singleton instance) + `handler` function for backward compat with tests
-- Interactive fallback: missing alias → list → `prompt()` (throws `NoTTYError` in pipe)
-- `preflight()` fail → exit 2 with hint to run `jc mgr check <alias>`
+### `src/runtime/container.ts` — Dependency container (nx-kv isomorph)
+- `Container.register()/get()`, lazy `services` → `openServices()` (Lite DB)
+- Keeps `core/` free of runtime imports while runtime wires everything
 
 ## 🔧 Configuration
 
 | File | Purpose |
 |------|---------|
-| `package.json` | `name: je-cd`, `bin: jc → dist/index.js`, deps: `adm-zip`, `chalk`, `open`, `systeminformation` |
+| `package.json` | `name: je-cd`, `bin: jc → bin/jc.mjs`, `files: [dist, bin, scripts/install-builtin.cjs]` |
+| `tsup.config.ts` | 2 entries: `src/index.ts` + `src/runtime/serve-entry.ts`; `.toml` loader: text |
 | `tsconfig.json` | `target: ES2022`, `module: ESNext`, `moduleResolution: bundler`, `strict` |
-| `.github/workflows/release-please.yml` | Conventional commits → release PR |
-| `.github/workflows/npm-publish.yml` | Push-to-main publish (npm-work-flow pattern) |
-
-## 📚 Documentation
-
-- `README.md` — Full feature reference (CLI alias / registry paths / backup / install)
-- `.claude/skills/jc-development/` — Local skill: routing + command-authoring reference (development workflow)
-- `.claude/skills/npm-work-flow/` — npm publish CI/CD pattern
+| `scripts/install-builtin.cjs` | postinstall: builtin.toml → user disk (preserves user customization) |
+| `scripts/gen-manifest.mjs` | generates `src/modules/*/_manifest.generated.ts` (`npm run gen:manifest`) |
+| `.github/workflows/` | release-please + npm-publish |
 
 ## 🧪 Test Coverage
 
-- **Framework**: vitest (26+ test files)
-- **Layout**: `tests/` mirrors `src/`
-- **Notable files**:
-  - `tests/cli/router.test.ts` — dispatch fallbacks
-  - `tests/cli/Command.test.ts` — base class
-  - `tests/cli/output.test.ts` — `cliText()` rewrite rules
-  - `tests/cli/mgr/*.test.ts` — add/install/run/backup/restore/export-import/cname/interactive
-  - `tests/shared/registry/*.test.ts` — store / handlers / prompt / paths
-  - `tests/shared/config/*.test.ts` — paths / store / launcher
+- **Framework**: vitest — 41 test files / **334 cases** (baseline before #7: 333)
+- **Layout**: `tests/{core,modules,runtime}/` + colocated `src/shared/*.test.ts`
+- **Isolation**: `tests/setup-env.ts` gives each file a temp `JC_DB`; `JC_CONFIG_PATH` must be isolated per-file where tests touch cliName
 
 ## 🔗 Key Dependencies
 
 | Dep | Version | Purpose |
 |-----|---------|---------|
-| `adm-zip` | ^0.6.0 | backup/restore zip container |
-| `chalk` | ^5.4.1 | terminal colors |
-| `open` | ^10.1.0 | open URLs/files (cross-platform `start` / `xdg-open`) |
-| `systeminformation` | ^5.25.11 | hardware/OS info (`w sysinfo` etc.) |
+| `adm-zip` | ^0.6.0 | backup/restore zip (lazy import) |
+| `open` | ^10.1.0 | open URLs/files (lazy import) |
+| `systeminformation` | ^5.25.11 | hardware/OS info (lazy import via `shared/system-si.ts`) |
+| `smol-toml` / `tsup` / `vitest` | dev | build + parse |
+
+> `chalk` was removed in round #5 (zero-dep ANSI in `src/shared/color.ts`, startup −32ms).
 
 ## 📝 Quick Start
 
 ```bash
-npm install          # install
-npm run build        # tsup → dist/
-npm test             # vitest run
-npm run dev          # tsup --watch
+npm install          # install (postinstall copies builtin.toml)
+npm run build        # tsup → dist/ + sync:builtin
+npm test             # vitest run (334 cases)
+npm run gen:manifest # regenerate module action manifests
+npm run panel        # panel server (scripts/panel-server.mjs)
 node dist/index.js   # invoke CLI as `jc`
 ```
 
 ## 🧭 Conventions for Extending
 
-1. New command lives in `src/groups/<group>/<short>.ts`
-2. Define `executeXxx(args)` (no `this`) → `XxxCommand extends Command` → singleton `commandDef` + compat `handler`
-3. Metadata uses **template strings** with `${this.bin}` (backticks, not `"`)
-4. Import order matters — keep all imports at top of file
-5. Reference: `.claude/skills/jc-development/references/routing-and-command-authoring.md`
+1. New toml-only command → `src/core/builtin.toml` `[[command]]` (no code)
+2. New logic command → `src/modules/<domain>/actions/<domain>-<action>.ts` + register hook in `src/core/capabilities.ts` + toml
+3. New domain module → `src/modules/<domain>/` with `actions/ infra/ ops/ ui/ service.ts index.ts paths.ts` + manifest via `npm run gen:manifest` + register in `src/runtime/registry.ts`
+4. Cross-domain helper → `src/shared/` flat file + colocated same-name `.test.ts`
+5. Metadata uses `{cli}` placeholder (never bare `jc`) — `cliText()` rewrites at runtime
 
 ## ⚠️ Critical Invariants
 
-- **Atomic registry writes** (`tmp + renameSync`) — partial writes corrupt JSON
-- **Alias lowercase only** — `add` enforces `toLowerCase`; `getItem` matches lowercase
-- **Selection-style alias fallback** is mgr-only; other groups keep strict "未知命令" error
-- **Ownership marker** on launcher files — `reset` only deletes `# jc-managed-launcher:`-tagged
-- **Non-TTY → exit immediately** — never block on readline in CI/pipes
-- **`y`-only confirm** — `Y`/`yes`/empty/`n` all count as "no" (conservative)
-- **cname env lock** — `JC_CLI_NAME` set → `cname set/reset` refused (config would be ignored)
-- **CLI name ≠ data dir name** — `bb` alias keeps `${dataDirName}` unchanged (data tied to tool, not entry name)
+- **Layering (nx-kv isomorph)**: `core/` never imports `runtime/`; `shared/` imports nothing upper; `runtime/ → modules/ → core/`
+- **dispatch single call site** — confirm/platform/dryRun/audit converge there
+- **`{cli}` single literal token** — missed rewrite fails loudly
+- **Load-time full validation** — every `[[command]]` runs `cap.parse`
+- **Atomic registry writes** (`tmp + renameSync`)
+- **Alias lowercase only**
+- **Non-TTY → explicit `NoTTYError` exit** — never block in pipes
+- **`y`-only confirm** — `Y`/`yes`/empty/`n` all count as "no"
+- **cname env lock** — `JC_CLI_NAME` set → `cname set/reset` refused
+- **CLI name ≠ data dir name** — `bb` alias keeps `jc` data dir
+- **ws & mgr registries are separate files**
+- **prompt module never attaches stdin listeners at import time**
+- **REPL intercepts `process.exit`** → throws `CliExitError`
+- **Manifests are generated** — never hand-edit `_manifest.generated.ts`

@@ -3,9 +3,9 @@ import { copyFileSync, mkdirSync } from 'fs'
 import { dirname } from 'path'
 
 export default defineConfig({
-  // 两个入口：dist/index.js（CLI bin）+ dist/serve-entry.js（serve / npm run panel 共用服务层）。
+  // 两个入口：dist/index.js（CLI bin）+ dist/runtime/serve-entry.js（serve / npm run panel 共用服务层）。
   // 多入口开启 splitting：共享模块进 chunk，index.js 主入口更薄（#5 §3.5 M3 剩余项）。
-  entry: ['src/index.ts', 'src/serve-entry.ts'],
+  entry: ['src/index.ts', 'src/runtime/serve-entry.ts'],
   format: ['esm'],
   target: 'node18',
   clean: true,

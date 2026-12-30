@@ -9,7 +9,7 @@
 import { parse } from 'smol-toml'
 import { existsSync, readFileSync } from 'fs'
 import { getCapability } from './capabilities.js'
-import { getBuiltinConfigPath, ensureBuiltinConfigDir } from '../shared/config/paths.js'
+import { getBuiltinConfigPath, ensureBuiltinConfigDir } from '../shared/config-paths.js'
 import type { TOMLCommand, TOMLCategory } from './types.js'
 
 // 用 `?raw` 把 builtin.toml 内容作为字符串导入。

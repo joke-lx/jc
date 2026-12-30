@@ -9,9 +9,9 @@ process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
   return (originalEmitWarning as (w: string | Error, ...r: unknown[]) => void)(warning, ...rest)
 }) as typeof process.emitWarning
 
-import { route } from './cli/router.js'
-import { runRepl } from './cli/repl.js'
-import { isInteractive } from './shared/registry/prompt.js'
+import { route } from './runtime/cli.js'
+import { runRepl } from './runtime/repl.js'
+import { isInteractive } from './shared/registry-prompt.js'
 
 async function main() {
   const args = process.argv.slice(2)

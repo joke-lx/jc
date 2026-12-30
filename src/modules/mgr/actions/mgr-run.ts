@@ -1,0 +1,71 @@
+import { error } from '../../../shared/output.js'
+import { cliText } from '../../../shared/output.js'
+import { getHandler } from '../infra/handlers/index.js'
+import { isInteractive, prompt, NoTTYError } from '../../../shared/registry-prompt.js'
+import { getItem, listItems } from '../ops/registry-ops.js'
+
+// src/modules/mgr/actions/mgr-run.ts
+// mgr 组的 `run` 命令 handler：按 alias 查找 → preflight 源检查 → handler.run 真正执行。
+// 不再做本地的 spawn / tokenization（已迁到 src/modules/mgr/infra/handlers/base.ts 的 ItemHandler.run）。
+// 本文件的失败路径走 console.error(error(...)) + process.exit(2)，保持 jc 整体退出码契约（0/1/2/3）。
+
+async function executeRun(args: string[]): Promise<void> {
+
+  let [alias, ...rest] = args
+
+  // argv 为空 或 alias 不在 registry → 交互选 alias。
+  if (!alias || !getItem(alias.toLowerCase())) {
+    if (!isInteractive()) {
+      console.error(error(cliText('用法: {cli} mgr run <alias> [args...]')))
+      if (alias && !getItem(alias.toLowerCase())) {
+        console.error(error(`未找到 alias: ${alias}`))
+      } else {
+        console.error(error('提示: 缺 alias 且当前为非交互模式。请提供 alias 或加 --yes 后跟值。'))
+      }
+      process.exit(alias ? 2 : 1)
+    }
+    const items = listItems()
+    if (items.length === 0) {
+      console.error(error('注册表为空；请先 jc mgr add'))
+      process.exit(2)
+    }
+    console.log('可用 alias:')
+    for (const it of items) console.log(`  ${it.alias}  (${it.kind})  ${it.desc}`)
+    try {
+      const picked = await prompt('输入 alias: ')
+      if (!picked) {
+        console.error(error('已取消（空输入）'))
+        process.exit(1)
+      }
+      alias = picked
+    } catch (e) {
+      if (e instanceof NoTTYError) { console.error(error(e.message)); process.exit(2) }
+      throw e
+    }
+  }
+
+  const item = getItem(alias.toLowerCase())
+  if (!item) { console.error(error(`未找到 alias: ${alias}`)); process.exit(2) }
+
+  const h = getHandler(item.kind)
+  const pre = await h.preflight(item)
+  if (!pre.ok) { console.error(error(`${item.alias}: ${pre.reason}（请运行 jc mgr check ${item.alias} 修复）`)); process.exit(2) }
+  try {
+    await h.run(item, rest)
+  } catch (e) {
+    console.error(error((e as Error).message || String(e)))
+    process.exit(2)
+  }
+
+}
+import type { Capability } from '../../../core/capabilities.js'
+
+export const mgrRunCap: Capability = {
+  parse: () => null,
+  run: (_cfg, args) => executeRun(args),
+}
+
+// 兼容转发：测试直接调 handler(args) 时转发到 cap（cap 是真正执行）。
+export async function handler(args: string[]): Promise<void> {
+  return mgrRunCap.run(null, args, { dryRun: false, confirm: async () => true, audit: () => {} })
+}
