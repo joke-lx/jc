@@ -27,8 +27,12 @@ export interface BoundAction {
   summary?: string
   /** 位置参数字段名（按声明顺序消费 argv，对齐 nx-kv meta.args） */
   args?: readonly string[]
+  /** 可选位置参数字段名（在必填位置参之后消费，缺省不传） */
+  optionalArgs?: readonly string[]
   /** 布尔旗标字段名（--force 等） */
   flags?: readonly string[]
+  /** 带值旗标字段名（--target "…" 形态，同名重复聚成数组） */
+  valueFlags?: readonly string[]
   /** 输入 schema：CLI 与 HTTP 共用的真相源（运行时校验 + 归一化的依据）。 */
   input: ZodType
   run: (input: unknown, meta?: ActionRunMeta) => unknown
@@ -52,8 +56,12 @@ export interface ActionMeta {
   summary?: string
   /** 位置参数字段名（按声明顺序消费 argv） */
   args?: readonly string[]
+  /** 可选位置参数字段名（必填位置参之后） */
+  optionalArgs?: readonly string[]
   /** 布尔旗标字段名 */
   flags?: readonly string[]
+  /** 带值旗标字段名（--name 值 / --name=值） */
+  valueFlags?: readonly string[]
   /** 输入 schema：CLI 与 HTTP 共用的真相源 */
   input: ZodType
   /** CLI 人读渲染（参数 any：见 BoundAction.render 注） */
@@ -120,7 +128,9 @@ export function zodActionsOf(instance: ActionBase<ZodType>, module: string): Bou
       http: meta.http ?? null,
       summary: meta.summary,
       args: meta.args,
+      optionalArgs: meta.optionalArgs,
       flags: meta.flags,
+      valueFlags: meta.valueFlags,
       input: meta.input,
       run: (input, runMeta) => bound[key]!(input, runMeta),
       render: meta.render,

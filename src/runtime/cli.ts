@@ -15,7 +15,7 @@
 // 收进 routeDispatch(argv) 后数据流显式化：每次改写都产出新 argv 再喂回同一个引擎。
 import { parseArgs } from './args.js'
 import { listGroupCommands, resolveGroup } from './registry.js'
-import { printCategoryHelp, printCommandHelp, printGroupHelp, printTopLevelHelp } from './help.js'
+import { printActionGroupHelp, printActionHelp, printCategoryHelp, printCommandHelp, printGroupHelp, printTopLevelHelp } from './help.js'
 import { getItem } from '../modules/mgr/infra/registry-store.js'
 import { dispatch } from '../core/dispatch.js'
 import type { TOMLCommand } from '../core/types.js'
@@ -27,6 +27,8 @@ export async function route(argv: string[]): Promise<void> {
   // Group resolution (below) always wins, so `jc m l` etc. are unaffected.
   if (argv.length === 1 && (argv[0] === 'l' || argv[0] === '?' || argv[0] === 'help')) {
     printTopLevelHelp()
+    // action 派生的命令面也列出来（#13：之前只有 TOML 组，主人看不到 command/ns 这套面）。
+    await printActionHelp()
     return
   }
   // jc serve —— 常驻面板服务（#2 D6，默认 7878）。
@@ -67,6 +69,8 @@ async function routeDispatch(argv: readonly string[]): Promise<void> {
       const { runActionCli } = await import('./action-cli.js')
       const { allActions } = await import('./action-registry.js')
       if (await runActionCli(await allActions(), [...argv])) return
+      // 裸打 action 组名（`jc cmd`）→ 打印该组的子命令清单，而不是「未知命令」。
+      if (await printActionGroupHelp(parsed.group)) return
       if (await dispatchUserSpace([...argv])) return
     }
     console.error(`错误: 未知命令: ${parsed.group}`)

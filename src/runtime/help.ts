@@ -83,3 +83,55 @@ export function printTopLevelHelp(): void {
   console.log(`查看组详情: ${getStyledCliName()} ${ansi.yellow('<组>')} l`)
   console.log(`直接执行已注册 alias: ${getStyledCliName()} ${ansi.yellow('<alias>')} [args...]`)
 }
+
+/**
+ * 某个 action 组（如 `jc cmd`）的子命令清单。裸打组名时用它代替「未知命令」。
+ * 返回 false = 没有这个 action 组（调用方继续走其它分支）。
+ */
+export async function printActionGroupHelp(head: string): Promise<boolean> {
+  const { allActions } = await import('./action-registry.js')
+  const { cliPathsOf } = await import('./action-cli.js')
+  const rows: Array<{ path: string[]; summary?: string }> = []
+  for (const action of await allActions()) {
+    for (const path of cliPathsOf(action.cli)) {
+      if (path.length > 0 && path[0] === head) rows.push({ path, summary: action.summary })
+    }
+  }
+  if (rows.length === 0) return false
+  console.log()
+  printHeader(head)
+  for (const row of rows) {
+    console.log(`  ${getStyledCliName()} ${ansi.yellow(row.path.join(' ').padEnd(20))} ${row.summary ?? ''}`)
+  }
+  console.log()
+  return true
+}
+
+/**
+ * action 派生的 CLI 命令清单（#13）：面板与 CLI 同源的那一面在这里显形。
+ * 之前 `jc l` 只列 TOML 组，主人看不到 command/namespace 这套新命令面。
+ */
+export async function printActionHelp(): Promise<void> {
+  const { allActions } = await import('./action-registry.js')
+  const { cliPathsOf } = await import('./action-cli.js')
+  const groups = new Map<string, Array<{ path: string[]; summary?: string }>>()
+  for (const action of await allActions()) {
+    for (const path of cliPathsOf(action.cli)) {
+      if (path.length === 0) continue
+      const head = path[0]!
+      const list = groups.get(head) ?? []
+      list.push({ path, summary: action.summary })
+      groups.set(head, list)
+    }
+  }
+  if (groups.size === 0) return
+  const name = getCliNameInfo().name
+  console.log()
+  console.log(`  -- ${ansi.blue('action 派生的命令面')}（与面板同源：同一 service、同一份数据）--`)
+  for (const [head, list] of groups) {
+    console.log(`  ${ansi.red(name)} ${ansi.yellow(head)}`)
+    for (const item of list) {
+      console.log(`    ${ansi.red(name)} ${ansi.yellow(item.path.join(' ').padEnd(20))} ${item.summary ?? ''}`)
+    }
+  }
+}

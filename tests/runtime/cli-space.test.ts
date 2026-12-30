@@ -84,4 +84,38 @@ describe('route → DB 用户空间', () => {
       exit.mockRestore()
     }
   })
+
+  it('jc cmd add/ls/up/rm：面板同源的 CLI CRUD 面（#13）', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      await route(['cmd', 'add', 'routens', 'fromcli', 'cmd /c echo from-cli', '--desc', 'CLI 建的'])
+      await route(['cmd', 'ls', 'routens'])
+      const afterAdd = log.mock.calls.map(c => c.join(' ')).join('\n')
+      expect(afterAdd).toContain('fromcli')
+      expect(afterAdd).toContain('CLI 建的')
+
+      await route(['cmd', 'up', 'routens', 'fromcli', '--desc', '改过的'])
+      await route(['cmd', 'ls', 'routens'])
+      const afterUp = log.mock.calls.map(c => c.join(' ')).join('\n')
+      expect(afterUp).toContain('改过的')
+
+      await route(['cmd', 'rm', 'routens', 'fromcli'])
+      const { cmd } = openServices()
+      expect(() => cmd.resolve('routens', 'fromcli')).toThrow()
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  it('jc cmd 裸打：打印该组的子命令清单（不是「未知命令」）', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try {
+      await route(['cmd'])
+      const out = log.mock.calls.map(c => c.join(' ')).join('\n')
+      expect(out).toContain('cmd add')
+      expect(out).toContain('cmd ls')
+    } finally {
+      log.mockRestore()
+    }
+  })
 })

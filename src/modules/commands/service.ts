@@ -154,6 +154,28 @@ function createServices(conn: DbConnection, dbPath: string): Services {
     return t
   }
 
+  // type=alias：target 写的是另一条命令（"命令名" 或 "空间.命令名"）。链式解析
+  // （alias→alias→…）最多 5 层，命中环或找不到就退回 alias 自身（不静默跑错东西）。
+  const resolveAliasTarget = (space: string, row: CommandRow, depth: number): CommandRow => {
+    if (depth > 5 || (row.type || '').toLowerCase() !== 'alias') return row
+    const key = String(row.target || '').trim().toLowerCase()
+    if (!key) return row
+    // "空间.命令" 形式（如 mgr.install）先拆空间，否则在同空间里找。
+    let targetSpace = space
+    let targetName = key
+    const dot = key.indexOf('.')
+    if (dot > 0) {
+      targetSpace = key.slice(0, dot)
+      targetName = key.slice(dot + 1)
+    }
+    const candidates = repo.listSpaceCandidates(conn, targetSpace)
+    const hit =
+      candidates.find(c => c.name.toLowerCase() === targetName) ??
+      candidates.find(c => c.aliases.some(a => a.toLowerCase() === targetName))
+    if (!hit || hit.id === row.id) return row
+    return resolveAliasTarget(hit.namespace_id, hit, depth + 1)
+  }
+
   const cmd: CommandService = {
     list: (space, opts) => repo.listCommands(conn, space, opts?.q),
     listAll: opts => repo.listAllCommands(conn, opts?.q),
@@ -252,7 +274,11 @@ function createServices(conn: DbConnection, dbPath: string): Services {
 
     dryRun(space, key, args) {
       const row = this.resolve(space, key)
-      return buildPlan(row, args)
+      // type=alias 的目标在同空间里再解析一次（alias-chain，最多 5 层，防环）。
+      const target = resolveAliasTarget(space, row, 0)
+      const plan = buildPlan(target, args)
+      // 计划名沿用别名本身（主人看到的是他敲的那个名字）。
+      return { ...plan, name: row.name }
     },
 
     run(space, key, args) {
