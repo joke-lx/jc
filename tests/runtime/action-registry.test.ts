@@ -18,14 +18,23 @@ describe('action 注册表', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('两态显式声明：commands.ns-rename 纯 CLI（http=null）、commands.list 纯面板（cli=[]）', async () => {
+  it('两态显式声明：commands.ns-rename 纯 CLI（http=null）、commands.list 两态都有（cli + http）', async () => {
     const actions = await allActions()
     const rename = actions.find(a => a.id === 'commands.ns-rename')!
     expect(rename.http).toBeNull()
     expect(cliPathsOf(rename.cli)).toEqual([['ns', 'rename']])
     const list = actions.find(a => a.id === 'commands.list')!
     expect(list.http).toEqual(['GET', '/api/commands'])
-    expect(cliPathsOf(list.cli)).toEqual([])
+    expect(cliPathsOf(list.cli)).toEqual([['cmd', 'ls'], ['cmd', 'list']])
+  })
+
+  it('命令目录的 CRUD 面在 CLI 侧齐了（#13：面板有、CLI 也能增删改查）', async () => {
+    const actions = await allActions()
+    const cliOf = (id: string) => cliPathsOf(actions.find(a => a.id === id)!.cli)
+    expect(cliOf('commands.create')).toEqual([['cmd', 'add']])
+    expect(cliOf('commands.update')).toEqual([['cmd', 'up']])
+    expect(cliOf('commands.remove')).toEqual([['cmd', 'rm'], ['cmd', 'remove']])
+    expect(cliOf('commands.run')).toEqual([['cmd', 'run']])
   })
 
   it('清单与 actions/ 目录对账（新鲜度：加文件忘跑 gen:manifest 会红）', async () => {

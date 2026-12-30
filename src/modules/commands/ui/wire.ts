@@ -34,9 +34,34 @@ export function fromWire(raw: Record<string, unknown>): CommandInput {
     type: raw.type === undefined ? undefined : String(raw.type),
     target: raw.target === undefined ? undefined : String(raw.target),
     desc: raw.desc === undefined ? undefined : String(raw.desc),
-    tags: Array.isArray(raw.tags) ? (raw.tags as unknown[]).map(String) : undefined,
+    tags: raw.tags === undefined ? undefined : normalizeTags(raw.tags),
     strategy: raw.strategy === undefined ? undefined : String(raw.strategy),
     failPolicy: raw.failPolicy === undefined ? undefined : String(raw.failPolicy),
     cwd: raw.cwd === undefined ? undefined : String(raw.cwd),
   }
+}
+
+/** tags 归一：数组或逗号分隔串都收成 string[]（面板给数组，CLI 给串）。 */
+export function normalizeTags(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String).map(s => s.trim()).filter(Boolean)
+  if (typeof value === 'string') return value.split(',').map(s => s.trim()).filter(Boolean)
+  return []
+}
+
+/**
+ * 面板/HTTP 行 → service 补丁字段（改命令用）。
+ * 定位键（space/name/alias）不在补丁里——它们由 action 自己从入参取。
+ */
+export function toPatch(raw: Record<string, unknown>): Record<string, unknown> {
+  const patch: Record<string, unknown> = {}
+  if (raw.target !== undefined) patch.target = String(raw.target)
+  if (raw.type !== undefined) patch.type = String(raw.type)
+  if (raw.desc !== undefined) patch.desc = String(raw.desc)
+  if (raw.tags !== undefined) patch.tags = normalizeTags(raw.tags)
+  if (raw.strategy !== undefined) patch.strategy = String(raw.strategy)
+  if (raw.failPolicy !== undefined) patch.failPolicy = String(raw.failPolicy)
+  if (raw.cwd !== undefined) patch.cwd = String(raw.cwd)
+  if (raw.timeoutMs !== undefined) patch.timeoutMs = Number(raw.timeoutMs)
+  if (raw.namespaceId !== undefined) patch.namespaceId = String(raw.namespaceId)
+  return patch
 }

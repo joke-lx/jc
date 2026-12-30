@@ -7,7 +7,7 @@
 //   4. --host 127.0.0.1 + --strictPort，避免 Node 监听 [::1] 导致连不上
 //   5. 任意子进程退出 / 信号都转发关闭另一个
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import net from 'node:net'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -165,13 +165,51 @@ function openBrowser(url) {
   } catch { /* 地址已打印到终端 */ }
 }
 
+// src/ 下最新的源文件时间（ms）。用来判断 dist 是否已经过期。
+function newestSourceMtime(dir) {
+  let newest = 0
+  const walk = (d) => {
+    let entries
+    try {
+      entries = readdirSync(d, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const p = join(d, entry.name)
+      if (entry.isDirectory()) {
+        walk(p)
+        continue
+      }
+      try {
+        const m = statSync(p).mtimeMs
+        if (m > newest) newest = m
+      } catch { /* 读不到就跳过 */ }
+    }
+  }
+  walk(dir)
+  return newest
+}
+
+// #13：dist 过期就重建。旧版只在 dist 缺失时构建，于是「改完源码跑 pnpm start」
+// 起来的还是旧后端——主人看到的就是「改了没反应」。这里按 mtime 比对，源码更新即重建。
+function isDistStale() {
+  if (!existsSync(SERVE_ENTRY)) return true
+  try {
+    return newestSourceMtime(join(ROOT, 'src')) > statSync(SERVE_ENTRY).mtimeMs
+  } catch {
+    return false
+  }
+}
+
 try {
   if (!existsSync(VITE_BIN)) {
     console.error(`[start] 未找到 vite：${VITE_BIN}\n先跑 pnpm install。`)
     process.exit(1)
   }
-  // 首次运行（或 dist 被清掉）自动构建；已构建过时跳过，避免清理 dist 掀翻正在跑的 serve。
-  if (!existsSync(SERVE_ENTRY)) {
+  // 首次运行、或源码比 dist 新 → 自动构建（主人不需要手工跑 build）。
+  if (isDistStale()) {
+    console.log('[start] dist 已过期（或缺失），正在重建…')
     const built = spawn(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', ['run', 'build:dist'], {
       cwd: ROOT,
       stdio: 'inherit',
