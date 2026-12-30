@@ -57,9 +57,9 @@ jc/
 | Entry | Path | Purpose |
 |-------|------|---------|
 | **CLI** | `src/index.ts` → `runtime/cli.ts` `route()` | `node dist/index.js` (or `bin: jc` from npm) |
-| **Panel** | `npm run panel` → `scripts/panel-server.mjs` → `dist/runtime/serve-entry.js` | HTTP panel on `src/web/frontend/` + `/api/*` |
+| **Panel** | `pnpm run panel` → `scripts/panel-server.mjs` → `dist/runtime/serve-entry.js` | HTTP panel on `src/web/frontend/` + `/api/*` |
 | **Container** | `src/runtime/container.ts` | `container.get('services')` → Lite DB service layer (lazy) |
-| **Tests** | `npm test` → vitest | 41 test files / 334 cases |
+| **Tests** | `pnpm test` → vitest | 41 test files / 334 cases |
 
 ## 📦 Core Modules
 
@@ -152,19 +152,19 @@ Single source of truth for all hardcoded `jc`/`JC_` literals.
 ## 📝 Quick Start
 
 ```bash
-npm install          # install (postinstall copies builtin.toml)
-npm run build        # tsup → dist/ + sync:builtin
-npm test             # vitest run (334 cases)
-npm run gen:manifest # regenerate module action manifests
-npm run panel        # panel server (scripts/panel-server.mjs)
-node dist/index.js   # invoke CLI as `jc`
+pnpm install          # install (postinstall copies builtin.toml)
+pnpm run build        # tsup → dist/ + sync:builtin
+pnpm test             # vitest run (334 cases)
+pnpm run gen:manifest # regenerate module action manifests
+pnpm run panel        # panel server (scripts/panel-server.mjs)
+node dist/index.js    # invoke CLI as `jc`
 ```
 
 ## 🧭 Conventions for Extending
 
 1. New toml-only command → `src/core/builtin.toml` `[[command]]` (no code)
 2. New logic command → `src/modules/<domain>/actions/<domain>-<action>.ts` + register hook in `src/core/capabilities.ts` + toml
-3. New domain module → `src/modules/<domain>/` with `actions/ infra/ ops/ ui/ service.ts index.ts paths.ts` + manifest via `npm run gen:manifest` + register in `src/runtime/registry.ts`
+3. New domain module → `src/modules/<domain>/` with `actions/ infra/ ops/ ui/ service.ts index.ts paths.ts` + manifest via `pnpm run gen:manifest` + register in `src/runtime/registry.ts`
 4. Cross-domain helper → `src/shared/` flat file + colocated same-name `.test.ts`
 5. Metadata uses `{cli}` placeholder (never bare `jc`) — `cliText()` rewrites at runtime
 

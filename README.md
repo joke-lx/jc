@@ -5,7 +5,7 @@
 ## 安装
 
 ```bash
-npm install -g je-cd
+pnpm install -g je-cd
 ```
 
 ## 用法
@@ -394,8 +394,8 @@ export async function handler(args: string[]): Promise<void> {
 ## 构建
 
 ```bash
-npm run build   # tsup 打包
-npm test        # Vitest 测试
+pnpm run build   # tsup 打包
+pnpm test        # Vitest 测试
 ```
 
 ## 许可证

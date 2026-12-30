@@ -236,4 +236,4 @@ shared/   ✗ 不 import 任何上层
 12. **数据文件不通过代码 import 路径访问** —— 全部走 `paths.ts` 解析的磁盘绝对路径。
 13. **core 不 import runtime** —— 输出/颜色原语放 `src/shared/`；运行时钩子表（capabilities）是唯一例外。
 14. **shared 保持扁平** —— 跨域共享 = 同名 `.test.ts` 旁置；域私有实现归 `modules/<域>/infra/`。
-15. **manifest 勿手改** —— `src/modules/*/_manifest.generated.ts` 由 `npm run gen:manifest` 生成。
+15. **manifest 勿手改** —— `src/modules/*/_manifest.generated.ts` 由 `pnpm run gen:manifest` 生成。
