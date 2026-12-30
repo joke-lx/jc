@@ -405,6 +405,7 @@ pnpm test         # Vitest 测试
 - 后端先起并确认 `/api/bootstrap` 认领签名（app.name=`jc`），再起 Vite；`/api` 与 `/docs` 由 Vite 代理到后端实际端口，不会出现前端能开、数据连错后端的情况。
 - 后端端口被占时：若已是本项目的面板则直接复用；若是别的服务则顺延到下一个空闲端口并把新端口注入 Vite 代理。
 - 开发模式 store 隔离在 `<pkgRoot>/.tool/jc.db`，不碰用户真实库 `~/.jc/jc.db`；可用 `JC_DB` 覆盖。
+- Ctrl+C 一起退；启动器被强杀（任务管理器 / TaskStop）时，子进程靠看门狗自杀，不留孤儿占端口。
 - 环境变量：`JC_SERVE_PORT`（默认 7878）、`JC_VITE_PORT`（默认 5182）、`NX_SERVE_NO_OPEN=1`（端口复用时不自动开浏览器；首次启动会打开浏览器）。
 
 ## 许可证

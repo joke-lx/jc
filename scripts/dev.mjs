@@ -6,7 +6,7 @@
 //   3. 端口被占时先探测 /api/bootstrap：是本项目的面板就复用，否则顺延
 //   4. --host 127.0.0.1 + --strictPort，避免 Node 监听 [::1] 导致连不上
 //   5. 任意子进程退出 / 信号都转发关闭另一个
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import net from 'node:net'
 import { dirname, join } from 'node:path'
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = resolveRoot()
 const NODE = process.execPath
-const VITE_BIN = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
+const VITE_DEV = join(ROOT, 'scripts', 'vite-dev.mjs')
 const SERVE_DEV = join(ROOT, 'scripts', 'serve-dev.mjs')
 const SERVE_ENTRY = join(ROOT, 'dist', 'runtime', 'serve-entry.js')
 
@@ -165,9 +165,30 @@ function openBrowser(url) {
   } catch { /* 地址已打印到终端 */ }
 }
 
+// 端口被占时把占用的 pid 报出来：多半是上次没退干净的孤儿进程。
+function pidOnPort(port) {
+  try {
+    const out = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf-8' })
+    for (const line of out.split('\n')) {
+      if (!line.includes(`:${port}`) || !line.includes('LISTENING')) continue
+      const m = line.trim().split(/\s+/).pop()
+      if (m && /^\d+$/.test(m)) return m
+    }
+  } catch {
+    /* netstat 不可用就算了 */
+  }
+  return null
+}
+
+function busyHint(port, kind) {
+  const pid = pidOnPort(port)
+  const kill = pid ? `\n      若确认是残留进程: taskkill /PID ${pid} /F` : ''
+  return `[start] ${kind}端口 ${port} 被占用，已中止。\n      换个端口: JC_VITE_PORT=${port + 100} pnpm start${kill}`
+}
+
 try {
-  if (!existsSync(VITE_BIN)) {
-    console.error(`[start] 未找到 vite：${VITE_BIN}\n先跑 pnpm install。`)
+  if (!existsSync(VITE_DEV)) {
+    console.error(`[start] 缺少 ${VITE_DEV}\n先跑 pnpm install。`)
     process.exit(1)
   }
   // 首次运行（或 dist 被清掉）自动构建；已构建过时跳过，避免清理 dist 掀翻正在跑的 serve。
@@ -185,7 +206,7 @@ try {
     process.exit(1)
   }
   if (await portBusy(VITE_PORT)) {
-    console.error(`[start] 前端端口 ${VITE_PORT} 被占用，已中止。\n      换个端口: JC_VITE_PORT=${VITE_PORT + 100} pnpm start`)
+    console.error(busyHint(VITE_PORT, '前端'))
     process.exit(1)
   }
 
@@ -205,7 +226,12 @@ try {
     }
   }
 
-  const env = { JC_SERVE_PORT: String(BACKEND_PORT), JC_VITE_PORT: String(VITE_PORT) }
+  const env = {
+    JC_SERVE_PORT: String(BACKEND_PORT),
+    JC_VITE_PORT: String(VITE_PORT),
+    // 子进程看门狗用：本进程被强杀时，子进程据此自杀（不留孤儿占端口）。
+    JC_DEV_PARENT_PID: String(process.pid),
+  }
   // 先起后端并等它就绪，再起 vite —— 避免前端已开、代理打到还没 listen 的后端（会报 ECONNREFUSED）。
   // 目标端口已被复用时，确认它确实在应答再继续。
   if (!reuseBackend) {
@@ -229,7 +255,7 @@ try {
 
   // --bypass-lock：Vite 8 的 command-lock 会拒绝同项目第二个 dev 进程；
   // 本启动器已用 portBusy(VITE_PORT) 保证端口唯一，后端顺延时必须允许起第二个前端。
-  start('vite', [VITE_BIN, '--host', '127.0.0.1', '--strictPort', '--bypass-lock', '--port', String(VITE_PORT)], env)
+  start('vite', [VITE_DEV, '--host', '127.0.0.1', '--strictPort', '--bypass-lock', '--port', String(VITE_PORT)], env)
   const ready = await waitForPort(VITE_PORT)
   if (!ready) {
     console.error(`[start] vite 没起来（端口 ${VITE_PORT}），检查上面的报错。`)
