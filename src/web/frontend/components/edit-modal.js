@@ -65,11 +65,10 @@ $('#btnConfirmBatch').addEventListener('click', async () => {
     return { name: (alias || '').toLowerCase(), space: (space || 'dev').toLowerCase(), type: type || 'exe', target: target || '', desc: desc || '', strategy: 'serial', failPolicy: 'stop', tags: [] }
   }).filter(x => x.name)
   if (!parsed.length) return alert('名称不能为空')
-  const d = await api('/api/commands/batch', {
+  await api('/api/commands/batch', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ op: 'add', items: parsed })
   })
   closeMasks()
   await reload()
-  $('#output').textContent = '已加 ' + d.added.length
 })

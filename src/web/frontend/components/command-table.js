@@ -5,13 +5,12 @@ import { state } from '../state.js'
 import { setRefresher } from './reload.js'
 import { openEdit } from './edit-modal.js'
 
-/** 拉取命令表并重绘（后端不可达时降级为「未连接」）。 */
+/** 拉取命令表并重绘（后端不可达时降级为空列表）。 */
 export async function load() {
   try {
     const d = await api('/api/commands')
     state.items = d.items
-  } catch (e) {
-    $('#output').textContent = '未连接'
+  } catch {
     state.items = []
   }
   render()
@@ -78,18 +77,12 @@ async function copyRow(btn, space, alias) {
 }
 
 async function runOne(space, alias) {
-  $('#output').textContent = ''
   try {
-    const d = await api('/api/commands/run', {
+    await api('/api/commands/run', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ space, name: alias })
     })
-    const r = d.result
-    $('#output').textContent = `[${alias}] exit=${r.exit} elapsed=${r.elapsedMs}ms` +
-      (r.error ? '\n' + r.error : '') +
-      (r.stdout ? '\n' + r.stdout : '') +
-      (r.stderr ? '\n' + r.stderr : '')
-  } catch (e) {
-    $('#output').textContent = '失败: ' + e.message
+  } catch {
+    // 执行结果由后端处理，界面无需额外输出区
   }
 }
 
@@ -117,7 +110,6 @@ $('#rows').addEventListener('click', async e => {
     await api('/api/commands?space=' + encodeURIComponent(space) + '&name=' + encodeURIComponent(alias), { method: 'DELETE' })
     state.selected.delete(space + '/' + alias)
     await load()
-    $('#output').textContent = '已删 1'
     return
   }
   if (btn.classList.contains('act-copy')) return copyRow(btn, space, alias)
@@ -139,7 +131,6 @@ $('#btnBatchDel').addEventListener('click', async () => {
   })
   state.selected.clear()
   await load()
-  $('#output').textContent = '已删 ' + n
 })
 
 setRefresher(load)
