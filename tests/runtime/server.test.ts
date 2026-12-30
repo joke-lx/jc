@@ -122,11 +122,25 @@ describe('serve HTTP', () => {
     expect(del.json.removed).toBe(2)
   })
 
+  it('反馈路由已移除：POST /api/feedback 返回 404 且不派生任务', async () => {
+    await start()
+    const res = await fetch(`http://127.0.0.1:${handle!.port}/api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feedback: 'probe' }),
+    })
+    expect(res.status).toBe(404)
+    expect(await res.text()).toBe('not found')
+  })
+
   it('静态文件与 /docs 白名单：index 200、越界 403/404、md 只读放行', async () => {
     const h = await start()
     const index = await fetch(`http://127.0.0.1:${h.port}/`)
     expect(index.status).toBe(200)
-    expect(await index.text()).toContain('<title>jc</title>')
+    const html = await index.text()
+    expect(html).toContain('<title>jc</title>')
+    expect(html).not.toContain('card feedback')
+    expect(html).not.toContain('feedbackText')
     const traversal = await fetch(`http://127.0.0.1:${h.port}/..%2f..%2fpackage.json`)
     expect(traversal.status).toBe(404)
     const docs = await fetch(`http://127.0.0.1:${h.port}/docs/2026-12-29-jc-round5-design.md`)

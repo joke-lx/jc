@@ -79,7 +79,7 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
     const url = new URL(req.url || '/', `http://127.0.0.1:${requested}`)
     const path = url.pathname
     try {
-      await handle(req, res, url, path, svc, { WEB, DOCS, pkgRoot })
+      await handle(req, res, url, path, svc, { WEB, DOCS })
     } catch (e) {
       send(res, errorStatus(e), { ok: false, error: (e as Error).message })
     }
@@ -117,7 +117,6 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
 interface Ctx {
   WEB: string
   DOCS: string
-  pkgRoot: string
 }
 
 async function handle(
@@ -129,7 +128,7 @@ async function handle(
   ctx: Ctx,
 ): Promise<void> {
   // ---- /api/* 路由（runtime/api.ts）----
-  if (await handleApi(req, res, url, path, svc, { pkgRoot: ctx.pkgRoot })) return
+  if (await handleApi(req, res, url, path, svc)) return
 
   // ---- 方案文档只读（限定 docs/ 顶层 *.md，面板方案区「来源」链接的目标）----
   if (path.startsWith('/docs/') && req.method === 'GET') {

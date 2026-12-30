@@ -5,19 +5,9 @@
 // 领域行为全部走 src/modules/commands/service 层（三态同构：CLI ↔ serve 路由 ↔ Web 按钮同一 service）。
 // 面板字段的映射在 modules/commands/ui/wire.ts，路由不认识字段名。
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { isStoreError } from '../core/db/errors.js'
 import { fromWire, toWire } from '../modules/commands/ui/wire.js'
 import type { Services } from '../modules/commands/service.js'
-
-const NX_KV_BIN = process.env.NX_KV_BIN || 'D:/DevProjects/my/github/nx-kv/bin/kv.mjs'
-const TASK_ID = process.env.JC_PANEL_TASK_ID || '1'
-
-export interface ApiContext {
-  /** 包根（反馈派生的队列 key 从它推导） */
-  pkgRoot: string
-}
 
 export function send(res: ServerResponse, code: number, body: unknown, type = 'application/json; charset=utf-8'): void {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' })
@@ -47,30 +37,6 @@ export function errorStatus(e: unknown): number {
   return 500
 }
 
-// 反馈派生的队列 key（沿用 #5 口径）：显式 JC_PANEL_TASK_KEY 优先；否则按 nx-kv 的
-// 队列身份公式 sha1('|' + ROOT.toLowerCase()).slice(0,16) 从包根推导，不硬编码密钥。
-// NX_KV_LOCALTASK_STORE 隔离时同样按 ROOT 推导（探针用 env 覆盖来隔离）。
-function taskKey(root: string): string {
-  if (process.env.JC_PANEL_TASK_KEY) return process.env.JC_PANEL_TASK_KEY
-  return createHash('sha1').update('|' + root.toLowerCase(), 'utf8').digest('hex').slice(0, 16)
-}
-
-function deriveFeedback(text: string, root: string): { ok: boolean; newTaskId: number | null; raw: string; error: string } {
-  const r = spawnSync(process.execPath, [
-    NX_KV_BIN, 'localtask', 'feedback',
-    '--id', TASK_ID, '--key', taskKey(root), '--feedback', text,
-  ], { encoding: 'utf-8', timeout: 30000 })
-  const out = (r.stdout || '').trim()
-  const err = (r.stderr || '').trim()
-  const m = out.match(/已派生\s*#(\d+)/)
-  return {
-    ok: r.status === 0 && !!m,
-    newTaskId: m ? Number(m[1]) : null,
-    raw: out,
-    error: r.status === 0 ? '' : (err || out || `exit ${r.status}`),
-  }
-}
-
 /**
  * 处理 /api/* 路由。
  * 返回 true = 本路由已响应（调用方不要再兜静态文件）；false = 不归本层管。
@@ -81,7 +47,6 @@ export async function handleApi(
   url: URL,
   path: string,
   svc: Services,
-  ctx: ApiContext,
 ): Promise<boolean> {
   const { cmd, ns } = svc
 
@@ -179,15 +144,7 @@ export async function handleApi(
     return true
   }
 
-  // ---- 反馈 / 健康 ----
-  if (path === '/api/feedback' && req.method === 'POST') {
-    const body = await bodyOf(req)
-    const text = String(body.feedback || '').trim()
-    if (!text) { send(res, 400, { ok: false, error: '反馈内容不能为空' }); return true }
-    const r = deriveFeedback(text, ctx.pkgRoot)
-    send(res, r.ok ? 200 : 500, r)
-    return true
-  }
+  // ---- 健康 ----
   if (path === '/api/health' || path === '/api/ping') {
     send(res, 200, { ok: true, app: 'jc', store: svc.dbPath, namespaces: ns.list().length })
     return true
