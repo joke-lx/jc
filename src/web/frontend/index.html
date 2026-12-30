@@ -33,9 +33,19 @@
         <button class="btn danger" id="btnBatchDel">删除选中</button>
         <button class="btn" id="btnClearSel">取消</button>
       </div>
-      <div style="overflow:auto">
-        <table>
-          <thead><tr><th style="width:34px"></th><th style="width:70px">空间</th><th style="width:130px">alias</th><th>目标</th><th style="width:60px">类型</th><th style="width:96px">标签</th><th style="width:64px">策略</th><th style="width:266px;text-align:right">操作</th></tr></thead>
+      <div class="table-wrap">
+        <table class="cmd-table">
+          <colgroup>
+            <col class="c-chk">
+            <col class="c-space">
+            <col class="c-alias">
+            <col class="c-target">
+            <col class="c-type">
+            <col class="c-tags">
+            <col class="c-strategy">
+            <col class="c-act">
+          </colgroup>
+          <thead><tr><th></th><th>空间</th><th>alias</th><th>目标</th><th>类型</th><th>标签</th><th>策略</th><th class="th-act">操作</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>

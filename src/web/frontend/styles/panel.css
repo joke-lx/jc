@@ -36,8 +36,8 @@ header .stat{font-size:11.5px;color:var(--mid)}
 header .stat b{font-family:var(--mono);color:var(--ink);font-weight:650}
 
 main{max-width:1440px;margin:0 auto;padding:18px 22px 40px;display:flex;flex-direction:column;gap:16px}
-.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:16px;align-items:start}
-@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+/* 单列：面板当前只有「命令列表」一张卡，多余的第二列会把表格压窄导致展示不全。 */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .card-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper);
@@ -86,14 +86,56 @@ tbody tr:hover{background:var(--soft)}
 tbody tr.sel{background:var(--accent-soft);color:var(--accent)}
 tbody tr.sel .alias{color:var(--accent)}
 tbody tr.sel .target{color:var(--accent)}
-.alias{font-family:var(--mono);font-weight:650;font-size:12px;color:var(--ink);white-space:nowrap}
-.desc{font-size:11.5px;color:var(--mid);margin-top:1px}
-.target{font-family:var(--mono);font-size:11px;color:var(--ink-2);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- 命令列表表格：定宽布局 + 弹性「目标」列 ----
+   旧版 table-layout=auto，th 上的 inline width 只是「最小值」，列会被内容撑开
+   （alias 列被一行长 alias 顶到 403px），表总宽超出容器，最右「操作」列被推出可视区。
+   改为 fixed 布局后：列宽由 colgroup 决定，只有「目标」列吃剩余空间，
+   其余列靠 ellipsis + title 保住完整文本，最右「操作」列始终落在容器内。 */
+.table-wrap{overflow:auto}
+.cmd-table{table-layout:fixed;min-width:840px}
+.cmd-table .c-chk{width:34px}
+.cmd-table .c-space{width:118px}
+.cmd-table .c-alias{width:150px}
+.cmd-table .c-type{width:58px}
+.cmd-table .c-tags{width:88px}
+.cmd-table .c-strategy{width:62px}
+.cmd-table .c-act{width:276px}
+/* 窄屏降级：压缩固定列，「目标」列保留最小可读宽度；仍不够时才被迫横向滚动。 */
+@media(max-width:1000px){
+  .cmd-table{min-width:760px}
+  .cmd-table .c-chk{width:30px}
+  .cmd-table .c-space{width:96px}
+  .cmd-table .c-alias{width:118px}
+  .cmd-table .c-type{width:52px}
+  .cmd-table .c-tags{width:76px}
+  .cmd-table .c-strategy{width:56px}
+  .cmd-table .c-act{width:250px}
+}
+/* 更窄：连「操作」列一起压（复制文案省略号收敛，完整命令在 title 里），保证 ≥768px 无横向滚动。 */
+@media(max-width:820px){
+  .cmd-table{min-width:640px}
+  .cmd-table .c-act{width:196px}
+}
+.th-act{text-align:right}
+
+.col-space{font-size:11px;color:var(--ink-2)}
+.col-space .space-line{display:flex;align-items:center;gap:4px;min-width:0}
+.col-space .space-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.col-space .tag{flex:none;margin-right:0}
+.col-strategy{font-size:11px;color:var(--mid)}
+.alias{font-family:var(--mono);font-weight:650;font-size:12px;color:var(--ink);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.desc{font-size:11.5px;color:var(--mid);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.target{font-family:var(--mono);font-size:11px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-tags .tags-line{display:flex;flex-wrap:wrap;gap:0}
 .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--soft-2);color:var(--mid);margin-right:4px;white-space:nowrap}
 .tag.type{background:var(--accent-blue-soft);color:var(--accent-blue)}
 .row-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
-.copy-txt{font-family:var(--mono);font-size:10.5px;color:var(--mid);max-width:104px;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.row-actions .btn{flex:none}
+.row-actions .act-copy{flex:0 1 auto;min-width:0;overflow:hidden}
+.copy-txt{font-family:var(--mono);font-size:10.5px;color:var(--mid);max-width:104px;min-width:24px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
 .tr-copied{color:var(--accent) !important;border-color:var(--accent-line) !important;background:var(--accent-soft) !important}
 
 .mask{display:none;position:fixed;inset:0;background:rgba(22,24,28,.24);z-index:20;align-items:center;justify-content:center}

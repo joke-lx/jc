@@ -30,21 +30,24 @@ function render() {
   const body = $('#rows')
   body.innerHTML = list.map(i => {
     const builtin = !!i.builtin
+    // 复制按钮可见文案可能被 ellipsis 截断，title 里给出完整待复制命令，截断也不丢信息。
+    const copyText = i.copy || ('jc ' + i.space + ' ' + i.alias)
+    const copyTitle = '复制 ' + copyText
     const actions = builtin
-      ? `<button class="btn sm act-copy" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}" title="复制 jc &lt;space&gt; &lt;cmd&gt;"><span class="copy-txt">jc ${esc(i.space)} ${esc(i.alias)}</span></button>`
-      : `<button class="btn sm act-copy" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}" title="复制 jc &lt;space&gt; &lt;cmd&gt;"><span class="copy-txt">jc ${esc(i.space)} ${esc(i.alias)}</span></button>
+      ? `<button class="btn sm act-copy" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}" title="${esc(copyTitle)}"><span class="copy-txt">${esc(copyText)}</span></button>`
+      : `<button class="btn sm act-copy" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}" title="${esc(copyTitle)}"><span class="copy-txt">${esc(copyText)}</span></button>
           <button class="btn sm primary act-run" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}">启动</button>
           <button class="btn sm act-edit" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}">编辑</button>
           <button class="btn sm danger act-del" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}">删除</button>`
     return `
       <tr class="${selected.has(i.space + '/' + i.alias) ? 'sel' : ''}" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}">
         <td>${builtin ? '' : `<input type="checkbox" class="ck" data-alias="${esc(i.alias)}" data-space="${esc(i.space)}" ${selected.has(i.space + '/' + i.alias) ? 'checked' : ''}>`}</td>
-        <td class="mono" style="font-size:11px;color:var(--ink-2)">${esc(i.space)}${builtin ? ' <span class="tag">内置</span>' : ''}</td>
-        <td><div class="alias">${esc(i.alias)}</div><div class="desc">${esc(i.desc)}</div></td>
+        <td class="mono col-space"><div class="space-line"><span class="space-name" title="${esc(i.space)}">${esc(i.space)}</span>${builtin ? '<span class="tag">内置</span>' : ''}</div></td>
+        <td><div class="alias" title="${esc(i.alias)}">${esc(i.alias)}</div><div class="desc" title="${esc(i.desc)}">${esc(i.desc)}</div></td>
         <td><div class="target" title="${esc(i.target)}">${esc(i.target)}</div></td>
         <td><span class="tag type">${esc(i.type)}</span></td>
-        <td>${(i.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</td>
-        <td class="mono" style="font-size:11px;color:var(--mid)">${esc(i.strategy)}</td>
+        <td class="col-tags"><div class="tags-line" title="${esc((i.tags || []).join('、'))}">${(i.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></td>
+        <td class="mono col-strategy">${esc(i.strategy)}</td>
         <td><div class="row-actions">${actions}</div></td>
       </tr>`
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--mid);padding:22px">${state.items.length ? '无匹配命令' : '列表为空，用右上角「＋ 添加」或「＋ 批量添加」开始'}</td></tr>`
