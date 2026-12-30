@@ -61,6 +61,13 @@ export interface ServeHandle {
 
 export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
   const pkgRoot = findPkgRoot()
+  const appVersion = (() => {
+    try {
+      return (JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf-8')) as { version?: string }).version || ''
+    } catch {
+      return ''
+    }
+  })()
   // 前端资产落在 src/web/frontend/（对齐 nx-kv 的 src/web/frontend 结构）。
   const WEB = join(pkgRoot, 'src', 'web', 'frontend')
   const DOCS = join(pkgRoot, 'docs')
@@ -79,15 +86,20 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
     const url = new URL(req.url || '/', `http://127.0.0.1:${requested}`)
     const path = url.pathname
     try {
-      await handle(req, res, url, path, svc, { WEB, DOCS })
+      await handle(req, res, url, path, svc, { WEB, DOCS, pkgRoot, appVersion })
     } catch (e) {
       send(res, errorStatus(e), { ok: false, error: (e as Error).message })
     }
   })
 
   let resolveReady: (() => void) | null = null
-  const ready = new Promise<void>(r => { resolveReady = r })
+  let rejectReady: ((e: Error) => void) | null = null
+  const ready = new Promise<void>((resolveP, rejectP) => {
+    resolveReady = resolveP
+    rejectReady = rejectP
+  })
   server.once('listening', () => resolveReady?.())
+  server.once('error', e => rejectReady?.(e))
 
   server.listen(requested, '127.0.0.1', () => {
     const addr = server.address()
@@ -117,6 +129,8 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
 interface Ctx {
   WEB: string
   DOCS: string
+  pkgRoot: string
+  appVersion: string
 }
 
 async function handle(
@@ -128,7 +142,7 @@ async function handle(
   ctx: Ctx,
 ): Promise<void> {
   // ---- /api/* 路由（runtime/api.ts）----
-  if (await handleApi(req, res, url, path, svc)) return
+  if (await handleApi(req, res, url, path, svc, { pkgRoot: ctx.pkgRoot, appVersion: ctx.appVersion })) return
 
   // ---- 方案文档只读（限定 docs/ 顶层 *.md，面板方案区「来源」链接的目标）----
   if (path.startsWith('/docs/') && req.method === 'GET') {

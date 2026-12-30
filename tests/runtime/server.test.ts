@@ -61,6 +61,15 @@ describe('serve HTTP', () => {
     void h
   })
 
+  it('GET /api/bootstrap 返回 nx-kv 形状的面板认领签名', async () => {
+    await start()
+    const r = await api('GET', '/api/bootstrap')
+    expect(r.status).toBe(200)
+    const data = r.json.data as { app?: { name?: string; version?: string } }
+    expect(data?.app?.name).toBe('jc')
+    expect(data?.app?.version).toBeTruthy()
+  })
+
   it('CRUD 闭环：建空间/建命令/改/删 + 复制串恒为纯命令', async () => {
     await start()
     await api('POST', '/api/namespaces', { id: 'webns' })

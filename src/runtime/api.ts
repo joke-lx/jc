@@ -37,6 +37,13 @@ export function errorStatus(e: unknown): number {
   return 500
 }
 
+export interface ApiContext {
+  /** 包根 */
+  pkgRoot: string
+  /** 包版本号（/api/bootstrap 认领签名用） */
+  appVersion: string
+}
+
 /**
  * 处理 /api/* 路由。
  * 返回 true = 本路由已响应（调用方不要再兜静态文件）；false = 不归本层管。
@@ -47,6 +54,7 @@ export async function handleApi(
   url: URL,
   path: string,
   svc: Services,
+  ctx: ApiContext,
 ): Promise<boolean> {
   const { cmd, ns } = svc
 
@@ -147,6 +155,11 @@ export async function handleApi(
   // ---- 健康 ----
   if (path === '/api/health' || path === '/api/ping') {
     send(res, 200, { ok: true, app: 'jc', store: svc.dbPath, namespaces: ns.list().length })
+    return true
+  }
+  // 面板认领签名（对齐 nx-kv /api/bootstrap 的 data.app 形状）：dev 启动器据此判断端口上是否已跑着本项目的面板。
+  if (path === '/api/bootstrap') {
+    send(res, 200, { ok: true, data: { app: { name: 'jc', version: ctx.appVersion }, store: svc.dbPath } })
     return true
   }
 

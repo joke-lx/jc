@@ -391,12 +391,21 @@ export async function handler(args: string[]): Promise<void> {
 - **`${this.bin}` 在 helpText / examples / related 三个字段里都生效**，由 `output.ts` 的 `cliText()` 运行时替换成当前 CLI 名（用户配的别名如 `bb`）。
 - **完整规范**：参考 `.claude/skills/jc-development/references/routing-and-command-authoring.md`。
 
-## 构建
+## 构建与开发环境
 
 ```bash
-pnpm run build   # tsup 打包
-pnpm test        # Vitest 测试
+pnpm start        # 一键开发环境：首次自动构建 dist，起 Vite 前端(:5182) + 后端 serve(:7878)，一个 Ctrl+C 一起退
+pnpm run dev:web  # 已构建过时直接起开发环境（跳过构建）
+pnpm run build    # tsup 打包
+pnpm test         # Vitest 测试
 ```
+
+`pnpm start` 对齐 nx-kv 的 dev 启动器：
+
+- 后端先起并确认 `/api/bootstrap` 认领签名（app.name=`jc`），再起 Vite；`/api` 与 `/docs` 由 Vite 代理到后端实际端口，不会出现前端能开、数据连错后端的情况。
+- 后端端口被占时：若已是本项目的面板则直接复用；若是别的服务则顺延到下一个空闲端口并把新端口注入 Vite 代理。
+- 开发模式 store 隔离在 `<pkgRoot>/.tool/jc.db`，不碰用户真实库 `~/.jc/jc.db`；可用 `JC_DB` 覆盖。
+- 环境变量：`JC_SERVE_PORT`（默认 7878）、`JC_VITE_PORT`（默认 5182）、`NX_SERVE_NO_OPEN=1`（端口复用时不自动开浏览器；首次启动会打开浏览器）。
 
 ## 许可证
 

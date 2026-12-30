@@ -18,6 +18,9 @@
     "sync:builtin": "node scripts/install-builtin.cjs",
     "postinstall": "node scripts/install-builtin.cjs",
     "dev": "tsup --watch",
+    "start": "node scripts/dev.mjs",
+    "dev:web": "node scripts/dev.mjs",
+    "dev:serve": "node scripts/serve-dev.mjs",
     "test": "vitest run",
     "gen:manifest": "node scripts/gen-manifest.mjs",
     "panel": "node scripts/panel-server.mjs",
@@ -38,6 +41,7 @@
     "@types/node": "^20.14.0",
     "tsup": "^8.3.0",
     "typescript": "^5.6.0",
+    "vite": "^8.4.6",
     "vitest": "^2.1.0"
   },
   "author": "joke-lx",

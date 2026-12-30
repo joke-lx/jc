@@ -33,7 +33,10 @@
 | `src/runtime/server.ts` | **面板 HTTP 服务**（原 serve.ts）：`startPanelServer` / `findPkgRoot`；静态文件从 `src/web/frontend/` 读，`/api/*` 先进 `api.ts`。 |
 | `src/runtime/api.ts` | 面板 API 路由：`handleApi(req,res,url,path,svc,ctx)` 处理全部 `/api/*`（wire 序列化走 `modules/commands/ui/wire.ts`）。 |
 | `src/runtime/serve.ts` | 面板启动编排（openServices → server → 自动开浏览器）。 |
-| `src/runtime/serve-entry.ts` | tsup 第二入口 → `dist/runtime/serve-entry.js`（`scripts/panel-server.mjs` 加载它）。 |
+| `src/runtime/serve-entry.ts` | tsup 第二入口 → `dist/runtime/serve-entry.js`（`scripts/panel-server.mjs` / `scripts/serve-dev.mjs` 加载它）。 |
+| `vite.config.ts` | 前端 dev 服务器（`root: src/web/frontend`，`/api` + `/docs` 代理到 `JC_SERVE_PORT`）。 |
+| `scripts/dev.mjs` | `pnpm start` 启动器（对齐 nx-kv）：端口协商 + 先后端后 vite + 单一 Ctrl+C 退出。 |
+| `scripts/serve-dev.mjs` | dev 后端薄入口：读 `JC_SERVE_PORT` 起 `startPanelServer`（隔离 `.tool/jc.db`）。 |
 | `src/runtime/container.ts` | **依赖容器**（nx-kv 同构）：`Container.register/get`，预注册 `config` + `services`（懒加载 `modules/commands/service.js`）。 |
 | `src/runtime/types/module.ts` | `CommandHandler` / `Category` / `Group` 接口。 |
 

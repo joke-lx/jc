@@ -57,6 +57,7 @@ jc/
 | Entry | Path | Purpose |
 |-------|------|---------|
 | **CLI** | `src/index.ts` → `runtime/cli.ts` `route()` | `node dist/index.js` (or `bin: jc` from npm) |
+| **Dev** | `pnpm start` → `scripts/dev.mjs` → Vite(:5182) + `scripts/serve-dev.mjs`(:7878) | one-click dev env, single Ctrl+C, `/api` + `/docs` proxy, isolated `.tool/jc.db` |
 | **Panel** | `pnpm run panel` → `scripts/panel-server.mjs` → `dist/runtime/serve-entry.js` | HTTP panel on `src/web/frontend/` + `/api/*` |
 | **Container** | `src/runtime/container.ts` | `container.get('services')` → Lite DB service layer (lazy) |
 | **Tests** | `pnpm test` → vitest | 41 test files / 334 cases |
@@ -153,8 +154,9 @@ Single source of truth for all hardcoded `jc`/`JC_` literals.
 
 ```bash
 pnpm install          # install (postinstall copies builtin.toml)
+pnpm start            # one-click dev env: Vite :5182 + serve :7878 (Ctrl+C kills both)
 pnpm run build        # tsup → dist/ + sync:builtin
-pnpm test             # vitest run (334 cases)
+pnpm test             # vitest run (335 cases)
 pnpm run gen:manifest # regenerate module action manifests
 pnpm run panel        # panel server (scripts/panel-server.mjs)
 node dist/index.js    # invoke CLI as `jc`
