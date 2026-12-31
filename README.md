@@ -394,18 +394,31 @@ export async function handler(args: string[]): Promise<void> {
 ## 构建与开发环境
 
 ```bash
-pnpm start        # 一键开发环境：首次自动构建 dist，起 Vite 前端(:5182) + 后端 serve(:7878)，一个 Ctrl+C 一起退
-pnpm run dev:web  # 已构建过时直接起开发环境（跳过构建）
-pnpm run build    # tsup 打包
+pnpm start        # 一键开发环境：先构建再启动，起 Vite 前端(:5182) + 后端 serve(:7878)，一个 Ctrl+C 一起退
+pnpm run dev:web  # 同上（别名）
+pnpm run dev:serve# 只起后端 serve（先构建再启动）
+pnpm run build    # tsup 打包（并把内置命令目录同步到用户盘）
 pnpm test         # Vitest 测试
 ```
 
-`pnpm start` 对齐 nx-kv 的 dev 启动器：
+`pnpm start` 对齐 nx-kv 的 dev 启动器（`pnpm run build && node …` 的「先构建再启动」口径）：
 
 - 后端先起并确认 `/api/bootstrap` 认领签名（app.name=`jc`），再起 Vite；`/api` 与 `/docs` 由 Vite 代理到后端实际端口，不会出现前端能开、数据连错后端的情况。
 - 后端端口被占时：若已是本项目的面板则直接复用；若是别的服务则顺延到下一个空闲端口并把新端口注入 Vite 代理。
 - 开发模式 store 隔离在 `<pkgRoot>/.tool/jc.db`，不碰用户真实库 `~/.jc/jc.db`；可用 `JC_DB` 覆盖。
 - 环境变量：`JC_SERVE_PORT`（默认 7878）、`JC_VITE_PORT`（默认 5182）、`NX_SERVE_NO_OPEN=1`（端口复用时不自动开浏览器；首次启动会打开浏览器）。
+
+### 「启动起来的服务一定是最新代码」
+
+`pnpm start` 不会拿旧产物糊弄你：
+
+- **过期判定按内容哈希，不按文件时间**。构建时把 `src/` 的内容哈希（`scripts/build-stamp.mjs`）写进 `dist/build-stamp.txt`；启动时重算当前源码的哈希，与产物哈希不一致就重建。`git checkout`、保留时间戳的拷贝都骗不过它。
+- **端口上已有面板时先比指纹再决定复用**。面板启动时读一次 `dist/build-stamp.txt`，通过 `/api/bootstrap` 的 `data.app.build` 报出来：
+  - 指纹不一致 → 那是跑着旧代码的进程，**拒绝复用**：旧进程内存里还是老代码，重建产物它也不会重新加载。若是本工作区自己起的 dev 实例（同 store），直接报错中止并提示停掉旧会话或换端口；若是别处的面板，顺延端口另起一个。
+  - 指纹一致 → 跑的就是当前源码；默认仍**不接管**本机别处已跑着的面板（可能是另一工作区或正式安装实例），顺延端口起自己的。显式设 `JC_DEV_REUSE=1` 时，仅当目标面板带 dev 启动器归属标记（`data.app.reused`）才复用，避免碰别人的进程与库。
+- **失败即报错**：构建失败、或构建产物的指纹仍对不上源码，直接退出，不启动可能过期的后端。
+- **边界**：后端是独立进程，**改后端源码必须重启后端**才生效（前端由 Vite HMR 直读 `src/`，是活的）；命令目录数据（`builtin.toml` → 数据库种子）属于数据，不随进程重启自动刷新。
+
 
 ## 许可证
 

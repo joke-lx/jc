@@ -13,14 +13,14 @@
     "scripts/install-builtin.cjs"
   ],
   "scripts": {
-    "build": "tsup && pnpm run sync:builtin",
+    "build": "pnpm run build:dist && pnpm run sync:builtin",
     "build:dist": "tsup",
     "sync:builtin": "node scripts/install-builtin.cjs",
     "postinstall": "node scripts/install-builtin.cjs",
     "dev": "tsup --watch",
-    "start": "node scripts/dev.mjs",
-    "dev:web": "node scripts/dev.mjs",
-    "dev:serve": "node scripts/serve-dev.mjs",
+    "start": "pnpm run build:dist && node scripts/dev.mjs",
+    "dev:web": "pnpm run build:dist && node scripts/dev.mjs",
+    "dev:serve": "pnpm run build:dist && node scripts/serve-dev.mjs",
     "test": "vitest run",
     "gen:manifest": "node scripts/gen-manifest.mjs",
     "panel": "node scripts/panel-server.mjs",

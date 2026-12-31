@@ -23,27 +23,59 @@ export interface DependencyMap {
   config: typeof configTypes
   /** 命令目录 service 层（懒加载工厂：调用时才打开 SQLite）。 */
   services: () => Promise<Services>
-  /** 包信息（name/version，/api/bootstrap 认领签名用；向上找 je-cd 的 package.json）。 */
-  appInfo: () => { name: string; version: string }
+  /** 包信息（name/version/build/reused，/api/bootstrap 认领签名用；向上找 je-cd 的 package.json）。
+   *  build = 构建指纹（src 内容哈希，构建时写在 dist/build-stamp.txt）：dev 启动器据此
+   *  判断端口上跑着的面板是不是**当前源码**构建出来的。
+   *  reused = 本面板是否由 dev 启动器显式拉起（JC_DEV_REUSE_MARK）：避免 dev 启动器
+   *  误接管本机别处跑着的面板（另一个工作区 / 正式安装实例）。 */
+  appInfo: () => { name: string; version: string; build: string; reused: boolean }
 }
 
-/** 包信息实现：从 runtime 所在目录向上找 je-cd 的 package.json（dist 与 src 均适用）。
- * name 固定 'jc'（CLI 对外名，认领签名契约，scripts/dev.mjs 据此判定端口归属）；version 取 package.json。 */
-function readAppInfo(): { name: string; version: string } {
+/** 包根：runtime 所在目录向上找 name 是 'je-cd' 的 package.json（dist 与 src 均适用）。 */
+function findPkgRoot(): string | null {
   let dir = dirname(fileURLToPath(import.meta.url))
   for (let i = 0; i < 8; i++) {
     const pkgPath = join(dir, 'package.json')
     if (existsSync(pkgPath)) {
       try {
         const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as { name?: string; version?: string }
-        if (pkg.name === 'je-cd') return { name: 'jc', version: pkg.version || '' }
+        if (pkg.name === 'je-cd') return dir
       } catch { /* 继续向上 */ }
     }
     const parent = dirname(dir)
     if (parent === dir) break
     dir = parent
   }
-  return { name: 'jc', version: '' }
+  return null
+}
+
+const PKG_ROOT = findPkgRoot()
+
+/** 构建指纹：**进程启动时读一次**（模块加载即进程启动）。
+ *  必须是启动时快照而不是每次请求现读：产物被重建后文件会变，但本进程内存里跑的还是
+ *  旧代码，现读会把旧代码谎报成新代码。 */
+const BUILD_STAMP = (() => {
+  if (!PKG_ROOT) return ''
+  try {
+    return readFileSync(join(PKG_ROOT, 'dist', 'build-stamp.txt'), 'utf-8').trim()
+  } catch {
+    return ''
+  }
+})()
+
+/** dev 启动器拉起的实例带 JC_DEV_REUSE_MARK（见 scripts/dev.mjs）：只在启动期读一次。 */
+const DEV_REUSED = process.env.JC_DEV_REUSE_MARK === '__JC_DEV_REUSE__1'
+
+/** 包信息实现：name 固定 'jc'（CLI 对外名，认领签名契约，scripts/dev.mjs 据此判定端口归属）；
+ * version 取 package.json；build 取构建指纹；reused 标记本进程是否 dev 启动器所起。 */
+function readAppInfo(): { name: string; version: string; build: string; reused: boolean } {
+  if (!PKG_ROOT) return { name: 'jc', version: '', build: BUILD_STAMP, reused: DEV_REUSED }
+  try {
+    const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf-8')) as { version?: string }
+    return { name: 'jc', version: pkg.version || '', build: BUILD_STAMP, reused: DEV_REUSED }
+  } catch {
+    return { name: 'jc', version: '', build: BUILD_STAMP, reused: DEV_REUSED }
+  }
 }
 
 export class Container {

@@ -6,11 +6,19 @@
 //   3. 端口被占时先探测 /api/bootstrap：是本项目的面板就复用，否则顺延
 //   4. --host 127.0.0.1 + --strictPort，避免 Node 监听 [::1] 导致连不上
 //   5. 任意子进程退出 / 信号都转发关闭另一个
-import { spawn } from 'node:child_process'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+//
+// #16 的增量：**保证启动起来的服务跑的就是当前源码**。
+//   - 过期判定从「mtime 比对」换成「源码内容指纹比对」（scripts/build-stamp.mjs）；
+//     mtime 会被 git checkout / 保留时间戳的拷贝骗过，内容哈希不会。
+//   - 端口上已有面板时**先比对指纹**：指纹一致且确实是本 dev 启动器起的实例才复用；
+//     指纹不一致（旧代码）绝不复用——旧进程内存里还是老代码，重建 dist 它也不会重新加载。
+//   - 构建失败 / 指纹对不上 → 失败即报错，绝不静默跑旧产物。
+import { spawn, execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import net from 'node:net'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { hashSourceTree, readBuildStamp } from './build-stamp.mjs'
 
 const ROOT = resolveRoot()
 const NODE = process.execPath
@@ -21,6 +29,10 @@ const SERVE_ENTRY = join(ROOT, 'dist', 'runtime', 'serve-entry.js')
 const DESIRED_BACKEND_PORT = Number(process.env.JC_SERVE_PORT) || 7878
 const VITE_PORT = Number(process.env.JC_VITE_PORT) || 5182
 const NO_OPEN = ['1', 'true', 'yes', 'on'].includes(String(process.env.NX_SERVE_NO_OPEN || '').toLowerCase())
+/** dev 实例的库路径（隔离 store，不碰用户真实库 ~/.jc/jc.db）。 */
+const DEV_STORE = resolve(process.env.JC_DB || join(ROOT, '.tool', 'jc.db'))
+/** 标记本面板是否由 dev 启动器拉起（见下方 app.reused 检测）。 */
+const REUSE_MARK = '__JC_DEV_REUSE__1'
 
 function resolveRoot() {
   const dir = dirname(fileURLToPath(import.meta.url))
@@ -165,41 +177,52 @@ function openBrowser(url) {
   } catch { /* 地址已打印到终端 */ }
 }
 
-// src/ 下最新的源文件时间（ms）。用来判断 dist 是否已经过期。
-function newestSourceMtime(dir) {
-  let newest = 0
-  const walk = (d) => {
-    let entries
-    try {
-      entries = readdirSync(d, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const entry of entries) {
-      const p = join(d, entry.name)
-      if (entry.isDirectory()) {
-        walk(p)
-        continue
-      }
-      try {
-        const m = statSync(p).mtimeMs
-        if (m > newest) newest = m
-      } catch { /* 读不到就跳过 */ }
-    }
-  }
-  walk(dir)
-  return newest
+// 端口上的面板是不是「本工作区起的那个旧 dev 实例」：认领签名里带 store（DB 路径），
+// dev 实例的 store 落在 <包根>/.tool/jc.db（隔离库）。用来区分「提示停掉自家旧会话」与
+// 「别处的面板，顺延端口即可」。另：仅凭认领签名认不出「是否本工作区起的实例」——
+// 别的工作区 / 正式安装也可能用同一个 store。因此默认一律**不复用**，只有显式设
+// JC_DEV_REUSE=1 且 app.reused 为真（确实是 dev 启动器起的实例）时才复用。
+const ALLOW_REUSE = ['1', 'true', 'yes', 'on'].includes(String(process.env.JC_DEV_REUSE || '').toLowerCase())
+
+function isOwnDevStore(store) {
+  if (!store) return false
+  const a = resolve(store)
+  const b = DEV_STORE
+  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
-// #13：dist 过期就重建。旧版只在 dist 缺失时构建，于是「改完源码跑 pnpm start」
-// 起来的还是旧后端——主人看到的就是「改了没反应」。这里按 mtime 比对，源码更新即重建。
-function isDistStale() {
-  if (!existsSync(SERVE_ENTRY)) return true
+// 端口上的 Windows PID（给用户一个可操作的提示用；查不到就算了）。
+function pidOnPort(port) {
   try {
-    return newestSourceMtime(join(ROOT, 'src')) > statSync(SERVE_ENTRY).mtimeMs
-  } catch {
-    return false
-  }
+    const out = execFileSync('netstat', ['-ano'], { encoding: 'utf-8', windowsHide: true })
+    for (const line of out.split(/\r?\n/)) {
+      const m = line.match(new RegExp(`^\\s*TCP\\s+127\\.0\\.0\\.1:${port}\\s+\\S+\\s+LISTENING\\s+(\\d+)\\s*$`, 'i'))
+      if (m) return m[1]
+    }
+  } catch { /* 查不到就算了 */ }
+  return ''
+}
+
+// #16：过期判定 = 「当前源码指纹」与「构建产物指纹」是否一致。
+// 指纹是 src/ 的内容哈希（scripts/build-stamp.mjs）：改内容必变、checkout/拷文件不会骗人。
+// 旧版按 mtime 比对，且复用端口上的旧面板 —— 于是「改完源码再 pnpm start」起来的还是旧后端。
+function currentSourceStamp() {
+  return hashSourceTree(ROOT)
+}
+
+function distStamp() {
+  return readBuildStamp(ROOT)
+}
+
+// 重建产物；失败返回非零退出码（失败即报错，不静默跑旧产物）。
+async function rebuild() {
+  const built = spawn(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', ['run', 'build:dist'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  })
+  const code = await new Promise(r => built.once('exit', r))
+  return code ?? 1
 }
 
 try {
@@ -207,21 +230,9 @@ try {
     console.error(`[start] 未找到 vite：${VITE_BIN}\n先跑 pnpm install。`)
     process.exit(1)
   }
-  // 首次运行、或源码比 dist 新 → 自动构建（主人不需要手工跑 build）。
-  if (isDistStale()) {
-    console.log('[start] dist 已过期（或缺失），正在重建…')
-    const built = spawn(process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm', ['run', 'build:dist'], {
-      cwd: ROOT,
-      stdio: 'inherit',
-      shell: process.platform === 'win32',
-    })
-    const code = await new Promise(r => built.once('exit', r))
-    if (code !== 0) process.exit(code ?? 1)
-  }
-  if (!existsSync(SERVE_ENTRY)) {
-    console.error('[start] 构建后仍缺少 dist/runtime/serve-entry.js —— 先手动跑 pnpm run build:dist')
-    process.exit(1)
-  }
+  const sourceStamp = currentSourceStamp()
+  console.log(`[start] 当前源码指纹：${sourceStamp}`)
+
   if (await portBusy(VITE_PORT)) {
     console.error(`[start] 前端端口 ${VITE_PORT} 被占用，已中止。\n      换个端口: JC_VITE_PORT=${VITE_PORT + 100} pnpm start`)
     process.exit(1)
@@ -231,19 +242,66 @@ try {
   let reuseBackend = false
   let backendOccupied = false
 
+  // 端口占用先判定：这里决定了「复用 / 顺延 / 中止」，必须在重建之前做完——
+  // 重建会清空 dist，不该对一个即将被判定为旧代码的进程做这种操作。
   if (await portBusy(DESIRED_BACKEND_PORT)) {
     backendOccupied = true
     const app = await probePanel(DESIRED_BACKEND_PORT, { timeoutMs: 500, tries: 3 })
     if (app && app.name === 'jc') {
-      console.log(`[start] 后端端口 ${DESIRED_BACKEND_PORT} 上已是本项目的面板，直接复用。`)
-      reuseBackend = true
+      const running = app.build || ''
+      // 先判定「旧代码」：旧进程内存里还是老代码，重建产物它也不会重新加载 → 绝不复用。
+      // 若占用的是本工作区自己起的 dev 实例（同 store 或带 dev 归属标记），直接失败中止，
+      // 提示用户停掉旧会话；否则（别处的面板）顺延端口另起。
+      if (!running || running !== sourceStamp) {
+        if (isOwnDevStore(app.store) || app.reused) {
+          const pid = pidOnPort(DESIRED_BACKEND_PORT)
+          console.error(
+            `[start] 后端端口 ${DESIRED_BACKEND_PORT} 上跑着**旧代码**的本项目开发后端` +
+            `（build=${running || '未知'} ≠ 当前源码 ${sourceStamp}）。\n` +
+            `      拒绝复用：旧进程内存里还是老代码，重建产物它也不会重新加载。\n` +
+            `      先停掉那个 dev 会话（Ctrl+C${pid ? `，或 taskkill /F /T /PID ${pid}` : ''}）再跑 pnpm start；\n` +
+            `      或换个端口: JC_SERVE_PORT=${DESIRED_BACKEND_PORT + 1} pnpm start`,
+          )
+          process.exit(1)
+        }
+        BACKEND_PORT = await findFreePort(DESIRED_BACKEND_PORT + 1)
+        console.log(`[start] 后端端口 ${DESIRED_BACKEND_PORT} 上是别处的旧面板（build=${running || '未知'}），不复用，改用 ${BACKEND_PORT}。`)
+      } else if (ALLOW_REUSE && app.reused) {
+        // 指纹一致，且占用者确实是本 dev 启动器起的实例（reused 标记）→ 可以复用。
+        console.log(`[start] 后端端口 ${DESIRED_BACKEND_PORT} 上已是当前源码（build=${running}）构建的本项目 dev 面板，直接复用。`)
+        reuseBackend = true
+      } else {
+        // 指纹一致，但可能是别的工作区 / 主人本机的面板；不接管，顺延端口起自己的实例。
+        BACKEND_PORT = await findFreePort(DESIRED_BACKEND_PORT + 1)
+        console.log(`[start] 后端端口 ${DESIRED_BACKEND_PORT} 上已是当前源码（build=${running}）的面板，但归属未确认 → 顺延到 ${BACKEND_PORT} 另起本工作区实例（确认后可用 JC_DEV_REUSE=1 复用）。`)
+      }
     } else {
       BACKEND_PORT = await findFreePort(DESIRED_BACKEND_PORT + 1)
       console.log(`[start] 后端端口 ${DESIRED_BACKEND_PORT} 被占用（占用者: ${app ? app.name : '未知服务'}），改用 ${BACKEND_PORT}。`)
     }
   }
 
-  const env = { JC_SERVE_PORT: String(BACKEND_PORT), JC_VITE_PORT: String(VITE_PORT) }
+  if (!reuseBackend) {
+    // nx-kv 的口径：先构建再启动 —— 跑起来的后端一定是当前源码构建出来的。
+    // 产物指纹与源码指纹不一致（源码改了 / 产物缺失 / 产物是旧版本构建的）就重建。
+    const built = distStamp()
+    if (!existsSync(SERVE_ENTRY) || built !== sourceStamp) {
+      console.log(`[start] 构建产物${built ? `（${built}）` : '（缺失）'}与当前源码（${sourceStamp}）不一致，正在重建…`)
+      const code = await rebuild()
+      if (code !== 0) {
+        console.error('[start] 构建失败，已中止 —— 不启动可能过期的后端。')
+        process.exit(code)
+      }
+      const after = distStamp()
+      if (after !== sourceStamp) {
+        console.error(`[start] 构建产物指纹（${after || '缺失'}）与源码指纹（${sourceStamp}）仍不一致 —— 拒绝启动可能过期的后端。`)
+        process.exit(1)
+      }
+      console.log(`[start] 已重建到指纹 ${after}。`)
+    }
+  }
+
+  const env = { JC_SERVE_PORT: String(BACKEND_PORT), JC_VITE_PORT: String(VITE_PORT), JC_DEV_REUSE_MARK: REUSE_MARK }
   // 先起后端并等它就绪，再起 vite —— 避免前端已开、代理打到还没 listen 的后端（会报 ECONNREFUSED）。
   // 目标端口已被复用时，确认它确实在应答再继续。
   if (!reuseBackend) {
@@ -262,6 +320,17 @@ try {
     if (!app || app.name !== 'jc') {
       console.error(`[start] 端口 ${BACKEND_PORT} 上的服务不是本项目的面板（app=${app ? app.name : '未知'}），已中止以免连错后端。`)
       shutdown(1)
+    } else if (!app.build) {
+      console.error(`[start] 端口 ${BACKEND_PORT} 上的面板没有构建指纹（app.build 为空）—— 无法确认它跑的是当前源码，已中止。`)
+      shutdown(1)
+    } else if (app.build !== sourceStamp) {
+      console.error(`[start] 端口 ${BACKEND_PORT} 上的面板指纹 ${app.build} 与当前源码 ${sourceStamp} 不一致 —— 拒绝启动跑着旧代码的后端。`)
+      shutdown(1)
+    } else if (!app.reused) {
+      console.error(`[start] 端口 ${BACKEND_PORT} 上的面板不是本启动器起的实例（reused 标记缺失）—— 拒绝接管，已中止。`)
+      shutdown(1)
+    } else {
+      console.log(`[start] 后端就绪（build=${app.build}，与当前源码一致）。`)
     }
   }
 

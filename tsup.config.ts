@@ -1,6 +1,7 @@
 import { defineConfig } from 'tsup'
 import { copyFileSync, mkdirSync } from 'fs'
 import { dirname } from 'path'
+import { findRepoRoot, hashSourceTree, writeBuildStamp } from './scripts/build-stamp.mjs'
 
 export default defineConfig({
   // 两个入口：dist/index.js（CLI bin）+ dist/runtime/serve-entry.js（serve / npm run panel 共用服务层）。
@@ -26,5 +27,11 @@ export default defineConfig({
     const dst = 'dist/core/builtin.toml'
     mkdirSync(dirname(dst), { recursive: true })
     copyFileSync(src, dst)
+    // 构建指纹：把「这份源码的内容哈希」写在产物旁边（dist/build-stamp.txt）。
+    // 面板启动时读一次并通过 /api/bootstrap 的 data.app.build 报出；dev 启动器据此
+    // 判断端口上跑着的面板是不是当前源码构建的（避免复用跑着旧代码的进程）。
+    // 每次构建（含 --watch）都重算，所以指纹永远跟着产物走。
+    const root = findRepoRoot(process.cwd())
+    writeBuildStamp(root, hashSourceTree(root))
   },
 })
