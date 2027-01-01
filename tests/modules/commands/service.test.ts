@@ -70,6 +70,20 @@ describe('NamespaceService', () => {
     expect(cmd.list('new-ns')).toHaveLength(1)
     expect(() => ns.rename('w', 'ww')).toThrowError(/内置/)
   })
+
+  it('#20 软删残留：删过的空间 id 被历史行占用，重建/改名为该 id 给 CONFLICT 而非 sqlite UNIQUE 500', () => {
+    const { ns, cmd } = openServices()
+    ns.create({ id: 'gone' })
+    cmd.create({ space: 'gone', name: 'a', target: 'echo a' })
+    ns.remove('gone', { force: true })
+    // namespaces.id 是主键，软删行仍占 id —— 重建同名必须落成明确的 CONFLICT。
+    expect(() => ns.create({ id: 'gone' })).toThrowError(/已被删除过/)
+    // 改名撞软删残留同样 CONFLICT（namespaces 主键冲突发生在 UPDATE 语句内部）。
+    ns.create({ id: 'alive' })
+    expect(() => ns.rename('alive', 'gone')).toThrowError(/已被删除过/)
+    // 大小写不敏感：GONE 同样被拦。
+    expect(() => ns.create({ id: 'GONE' })).toThrowError(/已被删除过/)
+  })
 })
 
 describe('CommandService CRUD', () => {

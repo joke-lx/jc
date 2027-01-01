@@ -105,6 +105,12 @@ function createServices(conn: DbConnection, dbPath: string): Services {
       if (repo.getNamespace(conn, id)) {
         throw new StoreError('CONFLICT', `空间 "${id}" 已存在`)
       }
+      // namespaces.id 是主键：软删行仍占用 id（partial unique index 只管「活行」），
+      // 不预检会让「删空间后重建同名」落成 UNIQUE constraint 500。软删语义是留档，
+      // 重建空间用新 id；这里给出明确的 CONFLICT 提示而不是裸 sqlite 错。
+      if (repo.getNamespaceAny(conn, id)) {
+        throw new StoreError('CONFLICT', `空间 "${id}" 已被删除过（历史留档占用该 id），请换一个空间名`)
+      }
       tx(conn, () => repo.createNamespace(conn, id, now()))
       return { id, builtin: 0, count: 0 }
     },
@@ -115,6 +121,9 @@ function createServices(conn: DbConnection, dbPath: string): Services {
       refuseBuiltinNs(old)
       if (old.id.toLowerCase() !== normalized && repo.getNamespace(conn, normalized)) {
         throw new StoreError('CONFLICT', `空间 "${normalized}" 已存在`)
+      }
+      if (old.id.toLowerCase() !== normalized && repo.getNamespaceAny(conn, normalized)) {
+        throw new StoreError('CONFLICT', `空间 "${normalized}" 已被删除过（历史留档占用该 id），请换一个空间名`)
       }
       tx(conn, () => repo.renameNamespace(conn, old.id, normalized, now()))
       return { id: normalized, builtin: 0, count: repo.namespaceCommandCount(conn, normalized) }

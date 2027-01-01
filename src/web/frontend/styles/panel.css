@@ -152,5 +152,43 @@ tbody tr.sel .target{color:var(--accent)}
 .modal-f{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--soft)}
 .batch-lines{width:100%;min-height:150px;font-family:var(--mono);font-size:11.5px}
 
+/* ---- 空间管理（namespace）：沿用 nx 风格 token，不用黑底与侧边高亮 ---- */
+.ns-picker{position:relative;display:inline-flex;align-items:center}
+.ns-picker-btn{gap:6px;min-width:126px;justify-content:space-between;border-color:var(--accent-line);
+  background:var(--accent-soft);color:var(--accent)}
+.ns-picker-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
+.ns-picker-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-picker-arrow{font-size:10px;opacity:.75}
+.ns-picker-pop{display:none;position:fixed;z-index:30;width:284px;padding:8px;background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 14px 34px -16px rgba(22,24,28,.24)}
+.ns-picker-pop.show{display:flex;flex-direction:column;gap:6px}
+.ns-picker-pop>input[type=search]{width:100%}
+.ns-picker-list{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto}
+.ns-picker-item{display:flex;align-items:center;gap:6px;width:100%;height:30px;padding:0 8px;text-align:left;
+  border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--ink-2);
+  font-size:12px;cursor:pointer}
+.ns-picker-item:hover{background:var(--hover);color:var(--ink)}
+.ns-picker-item.is-current{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:600}
+.ns-picker-item-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ns-picker-count{font-family:var(--mono);font-size:11px;color:var(--mid)}
+.ns-picker-check{color:var(--accent);font-size:12px}
+.ns-picker-empty{padding:10px;font-size:12px;color:var(--mid);text-align:center}
+.ns-picker-foot{display:flex;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
+.ns-picker-foot .btn{flex:1}
+.ns-manage-list{display:flex;flex-direction:column;gap:4px;max-height:44vh;overflow:auto}
+.ns-manage-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);
+  border-radius:var(--radius-sm);background:var(--paper)}
+.ns-manage-row.is-on{background:var(--accent-soft);border-color:var(--accent-line)}
+.ns-manage-name{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;
+  color:var(--ink);font:600 12px var(--mono);text-align:left;cursor:pointer}
+.ns-manage-name:hover{color:var(--accent)}
+.ns-manage-count{font:400 11px var(--label);color:var(--mid)}
+.ns-manage-acts{display:flex;gap:4px;flex:none}
+.ns-form-error{font-size:12px;color:var(--danger);min-height:18px}
+.ns-form-hint{font-size:11px;color:var(--mid)}
+.space-field{display:flex;gap:6px;align-items:center}
+.space-field select{flex:1}
+.space-field .btn{flex:none}
+
 /* #17：页脚构建标识（不显眼处小字，主人一眼可对 dev 启动器打印的源码指纹）。 */
 footer.build-foot{padding:8px 22px 12px;font-size:10.5px;color:var(--mid);text-align:right;font-family:var(--mono)}

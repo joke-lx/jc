@@ -18,10 +18,10 @@ describe('action 注册表', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('两态显式声明：commands.ns-rename 纯 CLI（http=null）、commands.list 两态都有（cli + http）', async () => {
+  it('两态显式声明：commands.ns-rename 两态都有（cli + POST /api/namespaces/rename）、commands.list 两态都有（cli + http）', async () => {
     const actions = await allActions()
     const rename = actions.find(a => a.id === 'commands.ns-rename')!
-    expect(rename.http).toBeNull()
+    expect(rename.http).toEqual(['POST', '/api/namespaces/rename'])
     expect(cliPathsOf(rename.cli)).toEqual([['ns', 'rename']])
     const list = actions.find(a => a.id === 'commands.list')!
     expect(list.http).toEqual(['GET', '/api/commands'])
@@ -59,6 +59,7 @@ describe('ApiRouter（路由表由声明编译）', () => {
     expect(hit('GET', '/api/ping')).toBe('system.ping')
     expect(hit('GET', '/api/namespaces')).toBe('commands.ns-list')
     expect(hit('POST', '/api/namespaces')).toBe('commands.ns-add')
+    expect(hit('POST', '/api/namespaces/rename')).toBe('commands.ns-rename')
     expect(hit('DELETE', '/api/namespaces')).toBe('commands.ns-remove')
     expect(hit('GET', '/api/commands')).toBe('commands.list')
     expect(hit('POST', '/api/commands')).toBe('commands.create')

@@ -1,6 +1,6 @@
 // src/modules/commands/actions/commands-ns-rename.ts
-// `commands.ns-rename` —— `jc ns rename <old> <new>`（纯 CLI 面：http 显式 null，两态有断言）。
-// ON UPDATE CASCADE 同步命令（service 层）。
+// `commands.ns-rename` —— `jc ns rename <old> <new>` 与 POST /api/namespaces/rename
+// 同一条 action（面板空间管理用）；ON UPDATE CASCADE 同步命令（service 层）。
 import { z } from 'zod'
 import { action } from '../../../runtime/action-decorator.js'
 import { ActionBase } from '../../../runtime/action-base.js'
@@ -17,16 +17,17 @@ export class NsRenameAction extends ActionBase<typeof input> {
   @action({
     id: 'commands.ns-rename',
     cli: ['ns', 'rename'],
-    http: null,
+    http: ['POST', '/api/namespaces/rename'],
     summary: '空间改名（ON UPDATE CASCADE 同步命令）',
     args: ['oldId', 'newId'],
     input,
     render: (d: { oldId: string; row: NamespaceRow }) => console.log(`已改名 ${d.oldId} → ${d.row.id}`),
+    respond: (d: { oldId: string; row: NamespaceRow; rows: NamespaceRow[] }) => ({ ok: true, item: d.row, items: d.rows }),
   })
-  override async run(ctx: ActionInput<this['_input']>): Promise<{ oldId: string; row: NamespaceRow }> {
+  override async run(ctx: ActionInput<this['_input']>): Promise<{ oldId: string; row: NamespaceRow; rows: NamespaceRow[] }> {
     const { openServices } = await import('../service.js')
     const { ns } = openServices()
     const row = ns.rename(ctx.oldId, ctx.newId)
-    return { oldId: ctx.oldId, row }
+    return { oldId: ctx.oldId, row, rows: ns.list() }
   }
 }

@@ -104,6 +104,15 @@ export function getNamespace(conn: DbConnection, id: string): NamespaceRow | nul
   return hit ?? null
 }
 
+// 含软删行的空间查找（ns.create / ns.rename 的主键预检用：
+// namespaces.id 是主键，软删行仍占用 id，partial unique index 只管「活行」）。
+export function getNamespaceAny(conn: DbConnection, id: string): NamespaceRow | null {
+  const row = conn
+    .prepare('SELECT id, builtin FROM namespaces WHERE id = ? COLLATE NOCASE')
+    .get(id) as { id: string; builtin: number } | undefined
+  return row ? { id: row.id, builtin: Number(row.builtin), count: 0 } : null
+}
+
 export function createNamespace(conn: DbConnection, id: string, now: number): void {
   conn
     .prepare('INSERT INTO namespaces (id, builtin, created_at, updated_at) VALUES (?, 0, ?, ?)')

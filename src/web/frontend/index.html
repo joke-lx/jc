@@ -23,8 +23,23 @@
         <button class="btn" id="btnAddOne">＋ 添加</button>
       </div>
       <div class="toolbar">
+        <span class="ns-picker">
+          <button type="button" class="btn ns-picker-btn" id="nsPickerBtn" aria-haspopup="menu" aria-expanded="false">
+            <span class="ns-picker-label">全部空间</span>
+            <span class="ns-picker-arrow" aria-hidden="true">▾</span>
+          </button>
+          <span class="ns-picker-pop" id="nsPickerPop" role="menu">
+            <input type="search" id="nsPickerFilter" placeholder="筛选空间…" aria-label="筛选空间">
+            <span class="ns-picker-list" id="nsPickerList"></span>
+            <span class="ns-picker-foot">
+              <button type="button" class="btn sm" id="nsPickerNew">＋ 新建空间</button>
+              <button type="button" class="btn sm" id="nsPickerManage">管理空间…</button>
+            </span>
+          </span>
+        </span>
         <input type="search" id="search" placeholder="搜索">
         <div class="grow"></div>
+        <button class="btn" id="btnNsManage">管理空间</button>
         <label><input type="checkbox" id="selectAll"> 全选</label>
       </div>
       <div class="batchbar" id="batchbar">
@@ -68,7 +83,9 @@
     <div class="modal-h"><h3 id="editTitle">添加</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
     <div class="modal-b">
       <div class="field"><label>命令</label><input type="text" id="fAlias"></div>
-      <div class="field"><label>空间</label><input type="text" id="fSpace" placeholder="dev"></div>
+      <div class="field"><label for="fSpace">空间</label>
+        <span class="space-field"><select id="fSpace" data-space-select></select><button type="button" class="btn sm" id="btnNewSpaceFromEdit" title="新建空间">＋ 新建</button></span>
+      </div>
       <div class="field"><label>类型</label><select id="fType"><option>npx</option><option>npm</option><option>exe</option><option>script</option><option>combo</option></select></div>
       <div class="field"><label>目标</label><input type="text" id="fTarget"></div>
       <div class="field"><label>说明</label><input type="text" id="fDesc"></div>
@@ -77,6 +94,29 @@
       <div class="field"><label>失败</label><select id="fFail"><option value="stop">stop</option><option value="continue">continue</option></select></div>
     </div>
     <div class="modal-f"><button class="btn" data-close>取消</button><button class="btn primary" id="btnConfirmEdit">保存</button></div>
+  </div>
+</div>
+<div class="mask" id="maskNsManage">
+  <div class="modal">
+    <div class="modal-h"><h3>管理空间</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
+    <div class="modal-b">
+      <input type="search" id="nsManageFilter" placeholder="筛选空间…" aria-label="筛选空间">
+      <div class="ns-manage-list" id="nsManageList"></div>
+    </div>
+    <div class="modal-f"><button class="btn" data-close>关闭</button><button class="btn primary" id="nsManageNew">＋ 新建空间</button></div>
+  </div>
+</div>
+
+<div class="mask" id="maskNsForm">
+  <div class="modal">
+    <div class="modal-h"><h3 id="nsFormTitle">新建空间</h3><div class="grow"></div><button class="btn sm" data-close>关闭</button></div>
+    <div class="modal-b">
+      <input type="hidden" id="nsFormId">
+      <div class="field"><label for="nsFormNewId">空间名</label><input type="text" id="nsFormNewId" placeholder="dev"></div>
+      <div class="ns-form-error" id="nsFormError" role="alert"></div>
+      <div class="ns-form-hint" id="nsFormHint"></div>
+    </div>
+    <div class="modal-f"><button class="btn" data-close>取消</button><button class="btn primary" id="btnConfirmNsForm">保存</button></div>
   </div>
 </div>
 <footer class="build-foot" id="buildFoot" title="本面板后端的构建指纹（源码内容哈希），与 pnpm start 打印的「当前源码指纹」一致即最新代码"></footer>

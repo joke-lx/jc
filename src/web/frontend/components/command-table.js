@@ -2,7 +2,7 @@
 // 命令列表：渲染 / 过滤 / 勾选 / 复制 / 启动 / 批量删除。
 import { $, api, esc } from './api.js'
 import { state } from '../state.js'
-import { setRefresher } from './reload.js'
+import { setRefresher, reloadNamespaces } from './reload.js'
 import { openEdit } from './edit-modal.js'
 
 /** 拉取命令表并重绘（后端不可达时降级为空列表）。 */
@@ -18,10 +18,11 @@ export async function load() {
 
 function visible() {
   const q = ($('#search').value || '').trim().toLowerCase()
-  return state.items.filter(i => !q ||
+  const focus = state.focusNs
+  return state.items.filter(i => (!focus || (i.space || 'dev') === focus) && (!q ||
     i.alias.toLowerCase().includes(q) || (i.space || 'dev').toLowerCase().includes(q) ||
     (i.target || '').toLowerCase().includes(q) ||
-    (i.desc || '').toLowerCase().includes(q) || (i.tags || []).join(',').toLowerCase().includes(q))
+    (i.desc || '').toLowerCase().includes(q) || (i.tags || []).join(',').toLowerCase().includes(q)))
 }
 
 function render() {
@@ -51,8 +52,8 @@ function render() {
         <td><div class="row-actions">${actions}</div></td>
       </tr>`
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--mid);padding:22px">${state.items.length ? '无匹配命令' : '列表为空，用右上角「＋ 添加」或「＋ 批量添加」开始'}</td></tr>`
-  $('#statCount').textContent = state.items.length
-  $('#statSpace').textContent = new Set(state.items.map(i => i.space || 'dev')).size
+  $('#statCount').textContent = visible().length
+  $('#statSpace').textContent = state.namespaces.length || new Set(state.items.map(i => i.space || 'dev')).size
   $('#selCount').textContent = selected.size
   $('#batchbar').classList.toggle('show', selected.size > 0)
   const selectable = list.filter(i => !i.builtin)
@@ -112,7 +113,7 @@ $('#rows').addEventListener('click', async e => {
     if (!confirm('删除 ' + alias + '？')) return
     await api('/api/commands?space=' + encodeURIComponent(space) + '&name=' + encodeURIComponent(alias), { method: 'DELETE' })
     state.selected.delete(space + '/' + alias)
-    await load()
+    await Promise.all([load(), reloadNamespaces()])
     return
   }
   if (btn.classList.contains('act-copy')) return copyRow(btn, space, alias)
@@ -133,7 +134,7 @@ $('#btnBatchDel').addEventListener('click', async () => {
     body: JSON.stringify({ op: 'delete', items: keys })
   })
   state.selected.clear()
-  await load()
+  await Promise.all([load(), reloadNamespaces()])
 })
 
 setRefresher(load)
