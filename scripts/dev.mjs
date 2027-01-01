@@ -23,6 +23,14 @@
 //   - 修复 probePanel 丢 store 的 bug：/api/bootstrap 的 data = { app, store }，store 是
 //     data 的兄弟字段；旧实现只返回 data.app，app.store 恒为 undefined，isOwnDevStore
 //     永远不命中，归属判定实际只靠 reused 标记在撑。
+//
+// 子进程看门狗（与主人的 a1b5246 合流）：本启动器被强杀（任务管理器 / TaskStop / SIGKILL）
+//   时 Windows 不会连带杀子进程 —— 残留的 serve 会占着后端端口并锁着 .tool/jc.db，
+//   残留的 vite 会占着前端端口，下一次 pnpm start 直接报「端口被占用」。
+//   解法：把父进程 pid 通过 JC_DEV_PARENT_PID 传给子进程，由 scripts/dev-parent-watch.mjs
+//   统一轮询；父进程没了 → serve 子进程收尾退出、vite 包装脚本带走 vite。
+//   本文件只做两件事：注入 JC_DEV_PARENT_PID、关停时按进程树杀（win32 taskkill /T），
+//   看门狗本身只有 dev-parent-watch.mjs 一份实现。
 import { spawn, execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import net from 'node:net'
@@ -33,6 +41,8 @@ import { hashSourceTree, readBuildStamp } from './build-stamp.mjs'
 const ROOT = resolveRoot()
 const NODE = process.execPath
 const VITE_BIN = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
+/** 前端包装脚本：转发信号 + 父进程看门狗（父进程没了就带走 vite，不留孤儿占端口）。 */
+const VITE_DEV = join(ROOT, 'scripts', 'vite-dev.mjs')
 const SERVE_DEV = join(ROOT, 'scripts', 'serve-dev.mjs')
 const SERVE_ENTRY = join(ROOT, 'dist', 'runtime', 'serve-entry.js')
 
@@ -73,9 +83,15 @@ function shutdown(code = 0) {
   shuttingDown = true
   // Windows 上 SIGTERM 被 Node 模拟成 TerminateProcess(15)，绕不过子进程的优雅关闭；
   // 直接 SIGKILL 并给一个有界等待窗口，超时再强制退出。
+  //
+  // win32 用 killTree（taskkill /F /T）而不是 child.kill：前端是「包装脚本 -> vite」两层，
+  // 只杀包装脚本会把 vite 留成孤儿继续占着前端端口（自动替换场景里新实例等不到端口释放）。
+  // POSIX 仍走 SIGTERM：包装脚本会把信号转发给 vite，子进程能优雅收尾。
   const sig = process.platform === 'win32' ? 'SIGKILL' : 'SIGTERM'
   for (const { child } of children) {
-    if (child.exitCode === null && child.signalCode === null) child.kill(sig)
+    if (child.exitCode !== null || child.signalCode !== null) continue
+    if (process.platform === 'win32') killTree(child.pid)
+    else child.kill(sig)
   }
   if (children.length === 0) {
     process.exit(code)
@@ -272,6 +288,10 @@ try {
     console.error(`[start] 未找到 vite：${VITE_BIN}\n先跑 pnpm install。`)
     process.exit(1)
   }
+  if (!existsSync(VITE_DEV)) {
+    console.error(`[start] 缺少前端包装脚本：${VITE_DEV}\n仓库不完整，请重新拉取后重试。`)
+    process.exit(1)
+  }
   const sourceStamp = currentSourceStamp()
   console.log(`[start] 当前源码指纹：${sourceStamp}`)
 
@@ -384,7 +404,13 @@ try {
     process.exit(1)
   }
 
-  const env = { JC_SERVE_PORT: String(BACKEND_PORT), JC_VITE_PORT: String(VITE_PORT), JC_DEV_REUSE_MARK: REUSE_MARK }
+  const env = {
+    JC_SERVE_PORT: String(BACKEND_PORT),
+    JC_VITE_PORT: String(VITE_PORT),
+    JC_DEV_REUSE_MARK: REUSE_MARK,
+    // 子进程看门狗用：本进程被强杀时，子进程据此自杀（不留孤儿占端口）。
+    JC_DEV_PARENT_PID: String(process.pid),
+  }
   // 先起后端并等它就绪，再起 vite —— 避免前端已开、代理打到还没 listen 的后端（会报 ECONNREFUSED）。
   // 目标端口已被复用时，确认它确实在应答再继续。
   if (!reuseBackend) {
@@ -419,7 +445,9 @@ try {
 
   // --bypass-lock：Vite 8 的 command-lock 会拒绝同项目第二个 dev 进程；
   // 本启动器已用 portBusy(VITE_PORT) 保证端口唯一，后端顺延时必须允许起第二个前端。
-  start('vite', [VITE_BIN, '--host', '127.0.0.1', '--strictPort', '--bypass-lock', '--port', String(VITE_PORT)], env)
+  // 前端经包装脚本 scripts/vite-dev.mjs 起（参数原样透传给 vite）：包装层负责转发信号，
+  // 并在父进程（就是本脚本）被强杀时带走 vite —— 避免孤儿 vite 占着前端端口。
+  start('vite', [VITE_DEV, '--host', '127.0.0.1', '--strictPort', '--bypass-lock', '--port', String(VITE_PORT)], env)
   const ready = await waitForPort(VITE_PORT)
   if (!ready) {
     console.error(`[start] vite 没起来（端口 ${VITE_PORT}），检查上面的报错。`)
