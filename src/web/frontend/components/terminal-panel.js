@@ -81,6 +81,26 @@ function renderTabs() {
   }).join('')
   card().classList.toggle('has-runs', items.length > 0)
   $('#termEmpty').hidden = items.length > 0
+  syncDock()
+}
+
+// ---- #24 dock 留白同步 ----
+// 面板 fixed 在视口底部后，页面末尾一段会被遮住：把面板实时高度写入 body 的
+// --term-dock-h 并给 body 挂 term-docked class，文档底部补出等量留白；
+// 面板收起（has-runs 移除）时同步撤销，页面恢复原布局。ResizeObserver 兜住
+// 状态行/命令行折行等引起的面板高度变化。
+let dockRO = null
+function syncDock() {
+  const c = card()
+  const open = c.classList.contains('has-runs')
+  document.body.classList.toggle('term-docked', open)
+  if (open) document.body.style.setProperty('--term-dock-h', `${c.offsetHeight}px`)
+  if (dockRO) return
+  dockRO = new ResizeObserver(() => {
+    if (card().classList.contains('has-runs'))
+      document.body.style.setProperty('--term-dock-h', `${card().offsetHeight}px`)
+  })
+  dockRO.observe(c)
 }
 
 function renderActive() {

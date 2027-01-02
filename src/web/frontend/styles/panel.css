@@ -193,9 +193,19 @@ tbody tr.sel .target{color:var(--accent)}
 /* #17：页脚构建标识（不显眼处小字，主人一眼可对 dev 启动器打印的源码指纹）。 */
 footer.build-foot{padding:8px 22px 12px;font-size:10.5px;color:var(--mid);text-align:right;font-family:var(--mono)}
 
-/* ---- 运行终端面板（#23）：浅底 nx 风格，沿用既有 token，禁黑底、禁侧边高亮 ---- */
-#termCard{display:none}
-#termCard.has-runs{display:block}
+/* ---- 运行终端面板（#23 浅底 nx 风格，#24 dock 视口底部）：沿用既有 token，禁黑底、禁侧边高亮 ----
+   #24：position:fixed;left:0;right:0;bottom:0 —— 贴视口底、宽度占满（左右到边），
+   不受 main{max-width:1440px} 约束，页面滚动时面板保持可见；改纵向 flex，
+   输出区吃剩余高度，整卡 max-height:45vh 不吞屏；顶部描边 + 上投影与页面区分。 */
+#termCard{display:none;position:fixed;left:0;right:0;bottom:0;z-index:15;
+  flex-direction:column;max-height:45vh;border-radius:0;border-left:0;border-right:0;border-bottom:0;
+  border-top:1px solid var(--line);box-shadow:0 -10px 28px -18px rgba(22,24,28,.28)}
+#termCard.has-runs{display:flex}
+/* 45vh 触顶时只压缩输出区：头/状态/元信息行禁收缩，否则行间互相叠压、按钮点不到（探针实测）。 */
+#termCard .card-h,#termCard .term-status,#termCard .term-meta,#termCard .term-notice,#termCard .term-empty{flex:none}
+/* dock 展开时给页面底部补等量留白（高度由 terminal-panel.js 写入 --term-dock-h），
+   内容滚到底不被面板遮住；面板收起后 class 与变量一并撤销，布局恢复原状。 */
+body.term-docked{padding-bottom:var(--term-dock-h,420px)}
 #termCard .card-h{flex-wrap:wrap;gap:8px}
 #termTabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
 .term-tab{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;max-width:220px;
@@ -225,7 +235,7 @@ footer.build-foot{padding:8px 22px 12px;font-size:10.5px;color:var(--mid);text-a
 .term-notice{display:none;padding:6px 14px;background:var(--danger-soft);border-bottom:1px solid #f0cfcd;
   color:var(--danger);font-size:11.5px}
 .term-notice.show{display:block}
-.term-out{height:260px;overflow:auto;padding:10px 14px;background:var(--paper);
+.term-out{height:min(300px,32vh);flex:1 1 auto;min-height:0;overflow:auto;padding:10px 14px;background:var(--paper);
   font-family:var(--mono);font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
 .term-out .ln{color:var(--ink)}
 .term-out .ln.err{color:var(--danger)}
