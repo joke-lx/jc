@@ -67,6 +67,9 @@ describe('ApiRouter（路由表由声明编译）', () => {
     expect(hit('DELETE', '/api/commands')).toBe('commands.remove')
     expect(hit('POST', '/api/commands/batch')).toBe('commands.batch')
     expect(hit('POST', '/api/commands/run')).toBe('commands.run')
+    expect(hit('GET', '/api/commands/runs')).toBe('commands.run-list')
+    expect(hit('GET', '/api/commands/runs/:id')).toBe('commands.run-status')
+    expect(hit('POST', '/api/commands/runs/:id/kill')).toBe('commands.run-kill')
     expect(hit('GET', '/api/bootstrap')).toBe('system.bootstrap')
   })
 

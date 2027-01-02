@@ -11,6 +11,8 @@ import * as repo from './infra/repo.js'
 import type { NamespaceRow, CommandRow } from './infra/repo.js'
 import { validateNamespaceId, validateCommandName } from './ops/reserved.js'
 import { buildPlan, runCaptured, runStreaming } from './infra/exec.js'
+import { startSession } from './infra/exec-session.js'
+import type { RunInfo } from './infra/exec-session.js'
 import type { ExecPlan, RunResult } from './infra/exec.js'
 
 export interface NamespaceService {
@@ -32,6 +34,8 @@ export interface CommandService {
   dryRun(space: string, key: string, args: string[]): ExecPlan
   run(space: string, key: string, args: string[]): Promise<RunResult>
   runStreaming(space: string, key: string, args: string[]): Promise<number | null>
+  /** #23 面板终端会话：解析梯子 → 计划 → 会话注册表即启即回（执行语义与 run 同源）。 */
+  startRun(space: string, key: string, args: string[]): RunInfo
 }
 
 export interface CommandInput {
@@ -298,6 +302,13 @@ function createServices(conn: DbConnection, dbPath: string): Services {
     runStreaming(space, key, args) {
       const plan = this.dryRun(space, key, args)
       return runStreaming(plan)
+    },
+
+    startRun(space, key, args) {
+      // 与 run 同一解析梯子 + 同一 buildPlan；差别只在执行回传方式：
+      // 会话注册表接管进程，HTTP 立刻拿回 RunInfo（终端面板轮询增量日志）。
+      const plan = this.dryRun(space, key, args)
+      return startSession(plan)
     },
   }
 

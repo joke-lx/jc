@@ -15,6 +15,9 @@ import { NsListAction } from './commands-ns-list.js';
 import { NsRemoveAction } from './commands-ns-remove.js';
 import { NsRenameAction } from './commands-ns-rename.js';
 import { CommandsRemoveAction } from './commands-remove.js';
+import { CommandsRunKillAction } from './commands-run-kill.js';
+import { CommandsRunListAction } from './commands-run-list.js';
+import { CommandsRunStatusAction } from './commands-run-status.js';
 import { CommandsRunAction } from './commands-run.js';
 import { CommandsUpdateAction } from './commands-update.js';
 
@@ -28,6 +31,9 @@ export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
   NsRemoveAction,
   NsRenameAction,
   CommandsRemoveAction,
+  CommandsRunKillAction,
+  CommandsRunListAction,
+  CommandsRunStatusAction,
   CommandsRunAction,
   CommandsUpdateAction,
 ]

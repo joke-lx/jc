@@ -5,6 +5,7 @@
 // 本文件只负责「把它们串起来」并触发首次 load。
 import { load } from './components/command-table.js'
 import './components/edit-modal.js'
+import './components/terminal-panel.js'
 import { loadNamespaces } from './components/space-ui.js'
 import { api } from './components/api.js'
 

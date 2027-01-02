@@ -65,6 +65,24 @@
         </table>
       </div>
     </section>
+
+    <!-- #23 运行终端面板：点「启动」的每个进程一个标签，实时逐行输出 + 状态/退出码/耗时 + 终止 -->
+    <section class="card" id="termCard">
+      <div class="card-h">
+        <h2>运行终端</h2>
+        <div class="term-tabs" id="termTabs"></div>
+        <div class="grow"></div>
+        <button class="btn sm" id="btnTermFollow" title="滚动到最新输出">滚到底部</button>
+        <button class="btn sm" id="btnTermClear">清空视图</button>
+        <button class="btn sm danger" id="btnTermKill" disabled>终止进程</button>
+        <button class="btn sm" id="btnTermClose">关闭面板</button>
+      </div>
+      <div class="term-status" id="termStatus"></div>
+      <div class="term-meta" id="termMeta"></div>
+      <div class="term-notice" id="termNotice"></div>
+      <div class="term-out" id="termOut" aria-live="polite"></div>
+      <div class="term-empty" id="termEmpty">点命令行的「启动」，这里会出现该进程的终端：逐行输出、状态、退出码、终止按钮。多条命令各自独立标签、独立进程，互不影响。</div>
+    </section>
   </div>
 </main>
 

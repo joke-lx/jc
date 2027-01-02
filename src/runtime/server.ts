@@ -15,6 +15,7 @@ import { extname, join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { openServices, closeServices } from '../modules/commands/service.js'
 import type { Services } from '../modules/commands/service.js'
+import { killAllSessions } from '../modules/commands/infra/exec-session.js'
 import { ApiRouter, errorStatus, send } from './api.js'
 import { allActions } from './action-registry.js'
 
@@ -112,6 +113,11 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
     }
   })
 
+  // #23 的收尾护栏：serve 退出（含被看门狗 process.exit 的非常规路径）时，
+  // 面板起的终端会话进程不能变孤儿——exit 钩子里同步杀进程树；close() 显式路径也杀一次。
+  const onExit = (): void => { killAllSessions() }
+  process.on('exit', onExit)
+
   const serveHandle: ServeHandle = {
     server,
     get port() {
@@ -121,7 +127,11 @@ export function startPanelServer(opts: ServeOptions = {}): ServeHandle {
     ready,
     close: () =>
       new Promise(resolveP => {
-        server.close(() => resolveP())
+        killAllSessions()
+        server.close(() => {
+          process.off('exit', onExit)
+          resolveP()
+        })
         closeServices()
       }),
   }

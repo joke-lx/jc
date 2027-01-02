@@ -4,6 +4,7 @@ import { $, api, esc } from './api.js'
 import { state } from '../state.js'
 import { setRefresher, reloadNamespaces } from './reload.js'
 import { openEdit } from './edit-modal.js'
+import { openRun } from './terminal-panel.js'
 
 /** 拉取命令表并重绘（后端不可达时降级为空列表）。 */
 export async function load() {
@@ -81,12 +82,16 @@ async function copyRow(btn, space, alias) {
 }
 
 async function runOne(space, alias) {
+  // #23：启动走会话面（session:true 即启即回），输出与状态由终端面板逐行呈现。
+  // 失败给行内提示（终端面板头部），不再静默 catch。
   try {
-    await api('/api/commands/run', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ space, name: alias })
-    })
-  } catch {
-    // 执行结果由后端处理，界面无需额外输出区
+    await openRun(space, alias)
+  } catch (e) {
+    const box = document.getElementById('termNotice')
+    if (box) {
+      box.textContent = '启动失败: ' + ((e && e.message) || e)
+      box.classList.add('show')
+    }
   }
 }
 
